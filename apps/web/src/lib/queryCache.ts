@@ -9,6 +9,7 @@ interface CacheRecord<T> {
 
 const dataCache = new Map<string, CacheRecord<unknown>>();
 const inflightRequests = new Map<string, Promise<unknown>>();
+const keyListeners = new Map<string, Set<(data: unknown) => void>>();
 
 export function clearAllQueryCache(): void {
   dataCache.clear();
@@ -17,6 +18,12 @@ export function clearAllQueryCache(): void {
 
 export function setQueryCacheData<T>(key: string, data: T): void {
   dataCache.set(key, { data, fetchedAt: Date.now() });
+  const listeners = keyListeners.get(key);
+  if (listeners) {
+    for (const listener of listeners) {
+      listener(data);
+    }
+  }
 }
 
 export function invalidateCachePrefix(prefix: string): void {
@@ -111,6 +118,26 @@ export function useCachedQuery<T>(
   useEffect(() => {
     void revalidate(false);
   }, [revalidate]);
+
+  useEffect(() => {
+    if (!key) return;
+    let set = keyListeners.get(key);
+    if (!set) {
+      set = new Set();
+      keyListeners.set(key, set);
+    }
+    const listener = (nextData: unknown) => {
+      setData(nextData as T);
+      setLoading(false);
+    };
+    set.add(listener);
+    return () => {
+      set?.delete(listener);
+      if (set && set.size === 0) {
+        keyListeners.delete(key);
+      }
+    };
+  }, [key]);
 
   return {
     data,

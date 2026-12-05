@@ -42,7 +42,7 @@ export default function PlatformUsersPage() {
 
   return (
     <PlatformLayout title="Platform Users" breadcrumb="Platform Users">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-4">
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:rounded-2xl sm:border sm:bg-white sm:p-4">
         <input
           type="search"
           placeholder="Search global users by name, email, or phone..."

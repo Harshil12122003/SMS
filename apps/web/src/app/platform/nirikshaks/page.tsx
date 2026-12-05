@@ -108,7 +108,7 @@ export default function PlatformNirikshaksPage() {
         </button>
       }
     >
-      <div className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-3.5">
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:rounded-2xl sm:border sm:bg-white sm:p-3.5">
         <input
           type="search"
           placeholder="Search Nirikshak..."

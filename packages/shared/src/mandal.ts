@@ -201,14 +201,21 @@ export interface MandalReportsData {
   activeMembers: number;
   inactiveMembers: number;
   teamRankings: {
+    rank: number;
     karyakarId: string;
     karyakarName: string;
     memberCount: number;
     presentMemberEvents: number;
     eligibleMemberEvents: number;
     attendancePercentage: number;
+    onTimeCount: number;
+    lateCount: number;
+    punctualityPercentage: number;
+    lastMarkedAt: string | null;
+    markingDurationMinutes: number | null;
   }[];
   memberStats: {
+    rank: number;
     memberId: string;
     fullName: string;
     karyakarName: string | null;
@@ -216,7 +223,32 @@ export interface MandalReportsData {
     presentCount: number;
     eligibleCount: number;
     attendancePercentage: number;
+    onTimeCount: number;
+    lateCount: number;
+    punctualityPercentage: number;
+    avgArrivalOffsetMinutes: number | null;
+    lastMarkedAt: string | null;
     consecutiveAbsences: number;
+    attendedSabhaIds: string[];
+    onTimeSabhaIds: string[];
+  }[];
+  sabhaBreakdown: {
+    sabhaEventId: string;
+    title: string;
+    sabhaDate: string;
+    startTime: string;
+    status: z.infer<typeof SabhaStatusSchema>;
+    totalEligible: number;
+    presentCount: number;
+    absentCount: number;
+    pendingCount: number;
+    onTimeCount: number;
+    lateCount: number;
+    attendancePercentage: number;
+    visitorCount: number;
+    firstMarkedAt: string | null;
+    lastMarkedAt: string | null;
+    markingDurationMinutes: number | null;
   }[];
   sabhaHistory: MandalSabhaEventItem[];
   monthlyTrends: { month: string; attendancePercentage: number; totalVisitors: number }[];

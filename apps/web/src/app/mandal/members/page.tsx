@@ -128,16 +128,16 @@ function MembersContent() {
         </button>
       }
     >
-      <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2.5 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:grid-cols-4 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-4">
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 grid grid-cols-2 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-4 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-4">
         <input
           type="search"
-          placeholder="Search ID, name, phone, email..."
+          placeholder="Search name, phone, email..."
           value={search}
           onChange={(e) => {
             setPage(1);
             setSearch(e.target.value);
           }}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="col-span-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none sm:col-span-1"
         />
         <select
           value={statusFilter}
@@ -145,7 +145,7 @@ function MembersContent() {
             setPage(1);
             setStatusFilter(e.target.value);
           }}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
         >
           <option value="">All Statuses</option>
           <option value="ACTIVE">ACTIVE</option>
@@ -157,7 +157,7 @@ function MembersContent() {
             setPage(1);
             setKaryakarFilter(e.target.value);
           }}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
         >
           <option value="">All Karyakars</option>
           {karyakars.map((k) => (
@@ -166,7 +166,7 @@ function MembersContent() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+        <label className="col-span-2 flex items-center gap-2 text-xs font-medium text-stone-700 sm:col-span-1">
           <input
             type="checkbox"
             checked={unassignedOnly}
@@ -179,61 +179,33 @@ function MembersContent() {
         </label>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2 md:hidden">
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
             Loading Haribhakto...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
             No Haribhakto found.
           </div>
         ) : (
           items.map((m) => (
-            <div key={m.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/mandal/members/${m.id}`}
-                    className="block truncate font-semibold text-slate-900 hover:underline"
-                  >
-                    {m.fullName}
-                  </Link>
-                  <p className="truncate text-xs text-slate-500">
-                    {m.phone ?? 'No phone'}
-                  </p>
-                </div>
-                <StatusBadge status={m.status} />
-              </div>
-
-              <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs text-slate-600">
-                <p className="truncate">
-                  Karyakar:{' '}
-                  {m.assignedKaryakarName ? (
-                    <span className="font-medium text-slate-800">
-                      {m.assignedKaryakarName}
-                      {!m.assignedKaryakarActive && (
-                        <span className="ml-1 text-amber-700">(Inactive)</span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="text-amber-700">Unassigned</span>
-                  )}
-                </p>
-                <p className="text-right">
-                  Absences: <span className="font-medium text-slate-800">{m.consecutiveAbsences}</span>
-                </p>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                <span className="text-slate-500">Joined {m.joiningDate}</span>
-                <Link
-                  href={`/mandal/members/${m.id}`}
-                  className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Open
-                </Link>
-              </div>
+            <div
+              key={m.id}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3"
+            >
+              <Link
+                href={`/mandal/members/${m.id}`}
+                className="min-w-0 flex-1 truncate text-sm font-semibold text-[#231F20] hover:underline"
+              >
+                {m.fullName}
+              </Link>
+              <Link
+                href={`/mandal/members/${m.id}`}
+                className="inline-flex min-h-[36px] shrink-0 items-center rounded-xl border border-stone-200 bg-[#FFFDF9] px-3 py-1.5 text-xs font-semibold text-[#231F20] hover:border-[#E69B24] hover:bg-[#FFF8EE]"
+              >
+                View Details
+              </Link>
             </div>
           ))
         )}
@@ -302,7 +274,7 @@ function MembersContent() {
                       href={`/mandal/members/${m.id}`}
                       className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      Open
+                      View Details
                     </Link>
                   </td>
                 </tr>
@@ -320,16 +292,22 @@ function MembersContent() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 disabled:opacity-50"
+            onClick={() => {
+              setPage((p) => Math.max(1, p - 1));
+              document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="min-h-[36px] rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 font-medium text-[#231F20] hover:bg-[#FFF8EE] disabled:opacity-50"
           >
             Previous
           </button>
           <button
             type="button"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 disabled:opacity-50"
+            onClick={() => {
+              setPage((p) => p + 1);
+              document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="min-h-[36px] rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 font-medium text-[#231F20] hover:bg-[#FFF8EE] disabled:opacity-50"
           >
             Next
           </button>

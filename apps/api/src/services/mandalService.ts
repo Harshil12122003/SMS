@@ -181,6 +181,40 @@ export class SupabaseMandalRepository implements MandalRepository {
     });
   }
 
+  private async fetchAllAttendance(mandalId: string) {
+    const allRows: {
+      id: string;
+      sabha_event_id: string;
+      member_id: string;
+      status: AttendanceStatus;
+      marked_at: string | null;
+    }[] = [];
+    let from = 0;
+    const pageSize = 1000;
+    while (true) {
+      const { data, error } = await this.admin
+        .from('attendance')
+        .select('id, sabha_event_id, member_id, status, marked_at')
+        .eq('mandal_id', mandalId)
+        .order('id', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) {
+        throw new AppError(500, 'ATTENDANCE_LOAD_FAILED', 'Failed to load attendance');
+      }
+      const batch = (data ?? []) as {
+        id: string;
+        sabha_event_id: string;
+        member_id: string;
+        status: AttendanceStatus;
+        marked_at: string | null;
+      }[];
+      allRows.push(...batch);
+      if (batch.length < pageSize) break;
+      from += pageSize;
+    }
+    return allRows;
+  }
+
   private async loadMandalCore(mandalId: string) {
     const cacheKey = `mcore:${mandalId}`;
     const cached = mandalReadCache.get(cacheKey) as
@@ -209,7 +243,7 @@ export class SupabaseMandalRepository implements MandalRepository {
       | undefined;
     if (cached) return cached;
 
-    const [{ data: members }, { data: memberships }, { data: events }, { data: attendance }, { data: visitors }] =
+    const [{ data: members }, { data: memberships }, { data: events }, attendance, { data: visitors }] =
       await Promise.all([
         this.admin
           .from('members')
@@ -217,7 +251,8 @@ export class SupabaseMandalRepository implements MandalRepository {
             'id, mandal_id, full_name, phone, email, address, joining_date, assigned_karyakar_id, status, deactivated_at, deactivation_reason, consecutive_absences, created_at, updated_at'
           )
           .eq('mandal_id', mandalId)
-          .order('full_name', { ascending: true }),
+          .order('full_name', { ascending: true })
+          .range(0, 4999),
         this.admin
           .from('user_mandal_memberships')
           .select('id, user_id, role, status, created_at, users!user_mandal_memberships_user_id_fkey!inner(id, full_name, email, phone)')
@@ -227,15 +262,14 @@ export class SupabaseMandalRepository implements MandalRepository {
           .from('sabha_events')
           .select('id, mandal_id, title, sabha_date, start_time, status, finalized_at, created_at')
           .eq('mandal_id', mandalId)
-          .order('sabha_date', { ascending: false }),
-        this.admin
-          .from('attendance')
-          .select('id, sabha_event_id, member_id, status, marked_at')
-          .eq('mandal_id', mandalId),
+          .order('sabha_date', { ascending: false })
+          .range(0, 999),
+        this.fetchAllAttendance(mandalId),
         this.admin
           .from('sabha_visitors')
           .select('id, sabha_event_id, visitor_count, notes, updated_at')
-          .eq('mandal_id', mandalId),
+          .eq('mandal_id', mandalId)
+          .range(0, 999),
       ]);
 
     const karyakarMap = new Map<
@@ -1518,48 +1552,268 @@ export class SupabaseMandalRepository implements MandalRepository {
       status: a.status,
     }));
 
+    const eventStartMsMap = new Map<string, number>();
+    for (const ev of core.events) {
+      const hhmm = ev.startTime.slice(0, 5);
+      const ms = Date.parse(`${ev.sabhaDate}T${hhmm}:00+05:30`);
+      if (!Number.isNaN(ms)) {
+        eventStartMsMap.set(ev.id, ms);
+      }
+    }
+
+    const completedEventIdSet = new Set(completedEvents.map((e) => e.id));
+    const attByMember = new Map<string, typeof core.attendance>();
+    const attByEvent = new Map<string, typeof core.attendance>();
+    for (const a of core.attendance) {
+      let mList = attByMember.get(a.member_id);
+      if (!mList) {
+        mList = [];
+        attByMember.set(a.member_id, mList);
+      }
+      mList.push(a);
+
+      let eList = attByEvent.get(a.sabha_event_id);
+      if (!eList) {
+        eList = [];
+        attByEvent.set(a.sabha_event_id, eList);
+      }
+      eList.push(a);
+    }
+
     const overallStats = computeTeamMetrics(
       core.members.map((m) => ({ id: m.id, joiningDate: m.joiningDate })),
       engineEvents,
       engineAtt
     );
 
-    const teamRankings = [...core.karyakarMap.values()]
-      .map((k) => {
-        const teamMembers = core.members.filter((m) => m.assignedKaryakarId === k.userId);
-        const stats = computeTeamMetrics(
-          teamMembers.map((m) => ({ id: m.id, joiningDate: m.joiningDate })),
-          engineEvents,
-          engineAtt
-        );
-        return {
-          karyakarId: k.userId,
-          karyakarName: k.fullName,
-          memberCount: teamMembers.length,
-          presentMemberEvents: stats.presentMemberEvents,
-          eligibleMemberEvents: stats.eligibleMemberEvents,
-          attendancePercentage: stats.attendancePercentage,
-        };
-      })
-      .sort((a, b) => b.attendancePercentage - a.attendancePercentage);
-
-    const memberStats = core.members.map((m) => {
+    const unsortedMembers = core.members.map((m) => {
+      const memberAttRows = attByMember.get(m.id) ?? [];
       const attMap = new Map<string, AttendanceStatus>();
-      for (const a of core.attendance) {
-        if (a.member_id === m.id) attMap.set(a.sabha_event_id, a.status);
+      let onTimeCount = 0;
+      let lateCount = 0;
+      let offsetSum = 0;
+      let offsetCount = 0;
+      let lastMarkedMs = 0;
+      let lastMarkedAt: string | null = null;
+      const attendedSabhaIds: string[] = [];
+      const onTimeSabhaIds: string[] = [];
+
+      for (const a of memberAttRows) {
+        attMap.set(a.sabha_event_id, a.status);
+        if (a.status === 'PRESENT' && completedEventIdSet.has(a.sabha_event_id)) {
+          attendedSabhaIds.push(a.sabha_event_id);
+          const startMs = eventStartMsMap.get(a.sabha_event_id);
+          const markedMs = a.marked_at ? Date.parse(a.marked_at) : Number.NaN;
+          if (startMs !== undefined && !Number.isNaN(markedMs)) {
+            const offsetMin = Math.round((markedMs - startMs) / 60_000);
+            offsetSum += offsetMin;
+            offsetCount += 1;
+            if (offsetMin <= 0) {
+              onTimeCount += 1;
+              onTimeSabhaIds.push(a.sabha_event_id);
+            } else {
+              lateCount += 1;
+            }
+          }
+          if (!Number.isNaN(markedMs) && markedMs > lastMarkedMs) {
+            lastMarkedMs = markedMs;
+            lastMarkedAt = a.marked_at;
+          }
+        }
       }
+
       const metrics = computeMemberMetrics(m.joiningDate, m.status, engineEvents, attMap);
+      const punctualityPercentage =
+        metrics.presentCount === 0
+          ? 0
+          : Math.round((onTimeCount / metrics.presentCount) * 1000) / 10;
+
       return {
         memberId: m.id,
         fullName: m.fullName,
         karyakarName: m.assignedKaryakarName,
+        assignedKaryakarId: m.assignedKaryakarId,
         status: m.status,
         presentCount: metrics.presentCount,
         eligibleCount: metrics.eligibleCompletedCount,
         attendancePercentage: metrics.attendancePercentage,
+        onTimeCount,
+        lateCount,
+        punctualityPercentage,
+        avgArrivalOffsetMinutes: offsetCount === 0 ? null : Math.round(offsetSum / offsetCount),
+        lastMarkedAt,
         consecutiveAbsences: metrics.consecutiveAbsences,
+        attendedSabhaIds,
+        onTimeSabhaIds,
       };
     });
+
+    // Rank Haribhakto by on-time attendance first, then attendance %, then total Sabhas attended
+    unsortedMembers.sort((a, b) => {
+      if (b.onTimeCount !== a.onTimeCount) return b.onTimeCount - a.onTimeCount;
+      if (b.attendancePercentage !== a.attendancePercentage) {
+        return b.attendancePercentage - a.attendancePercentage;
+      }
+      if (b.presentCount !== a.presentCount) return b.presentCount - a.presentCount;
+      const aOff = a.avgArrivalOffsetMinutes ?? 9999;
+      const bOff = b.avgArrivalOffsetMinutes ?? 9999;
+      if (aOff !== bOff) return aOff - bOff;
+      return a.fullName.localeCompare(b.fullName);
+    });
+
+    const memberStats = unsortedMembers.map((m, idx) => ({
+      rank: idx + 1,
+      memberId: m.memberId,
+      fullName: m.fullName,
+      karyakarName: m.karyakarName,
+      status: m.status,
+      presentCount: m.presentCount,
+      eligibleCount: m.eligibleCount,
+      attendancePercentage: m.attendancePercentage,
+      onTimeCount: m.onTimeCount,
+      lateCount: m.lateCount,
+      punctualityPercentage: m.punctualityPercentage,
+      avgArrivalOffsetMinutes: m.avgArrivalOffsetMinutes,
+      lastMarkedAt: m.lastMarkedAt,
+      consecutiveAbsences: m.consecutiveAbsences,
+      attendedSabhaIds: m.attendedSabhaIds,
+      onTimeSabhaIds: m.onTimeSabhaIds,
+    }));
+
+    const unsortedTeams = [...core.karyakarMap.values()].map((k) => {
+      const teamMembers = core.members.filter((m) => m.assignedKaryakarId === k.userId);
+      const teamMemberIds = new Set(teamMembers.map((m) => m.id));
+      const stats = computeTeamMetrics(
+        teamMembers.map((m) => ({ id: m.id, joiningDate: m.joiningDate })),
+        engineEvents,
+        engineAtt
+      );
+
+      let onTimeCount = 0;
+      let lateCount = 0;
+      let minMarkedMs = Number.POSITIVE_INFINITY;
+      let maxMarkedMs = 0;
+      let lastMarkedAt: string | null = null;
+
+      for (const mStat of unsortedMembers) {
+        if (mStat.assignedKaryakarId === k.userId) {
+          onTimeCount += mStat.onTimeCount;
+          lateCount += mStat.lateCount;
+        }
+      }
+
+      for (const a of core.attendance) {
+        if (!teamMemberIds.has(a.member_id) || !a.marked_at) continue;
+        const ms = Date.parse(a.marked_at);
+        if (!Number.isNaN(ms)) {
+          if (ms < minMarkedMs) minMarkedMs = ms;
+          if (ms > maxMarkedMs) {
+            maxMarkedMs = ms;
+            lastMarkedAt = a.marked_at;
+          }
+        }
+      }
+
+      const punctualityPercentage =
+        stats.presentMemberEvents === 0
+          ? 0
+          : Math.round((onTimeCount / stats.presentMemberEvents) * 1000) / 10;
+
+      const markingDurationMinutes =
+        maxMarkedMs > 0 && Number.isFinite(minMarkedMs)
+          ? Math.max(0, Math.round((maxMarkedMs - minMarkedMs) / 60_000))
+          : null;
+
+      return {
+        karyakarId: k.userId,
+        karyakarName: k.fullName,
+        memberCount: teamMembers.length,
+        presentMemberEvents: stats.presentMemberEvents,
+        eligibleMemberEvents: stats.eligibleMemberEvents,
+        attendancePercentage: stats.attendancePercentage,
+        onTimeCount,
+        lateCount,
+        punctualityPercentage,
+        lastMarkedAt,
+        markingDurationMinutes,
+      };
+    });
+
+    unsortedTeams.sort((a, b) => {
+      if (b.onTimeCount !== a.onTimeCount) return b.onTimeCount - a.onTimeCount;
+      if (b.attendancePercentage !== a.attendancePercentage) {
+        return b.attendancePercentage - a.attendancePercentage;
+      }
+      return b.punctualityPercentage - a.punctualityPercentage;
+    });
+
+    const teamRankings = unsortedTeams.map((t, idx) => ({
+      rank: idx + 1,
+      ...t,
+    }));
+
+    const sabhaBreakdown = core.events
+      .filter((e) => e.status !== 'CANCELLED')
+      .map((ev) => {
+        const eligible = core.members.filter(
+          (m) => m.status === 'ACTIVE' && m.joiningDate <= ev.sabhaDate
+        );
+        const evAtt = attByEvent.get(ev.id) ?? [];
+        const startMs = eventStartMsMap.get(ev.id);
+
+        let onTimeCount = 0;
+        let lateCount = 0;
+        let minMs = Number.POSITIVE_INFINITY;
+        let maxMs = 0;
+        let firstMarkedAt: string | null = null;
+        let lastMarkedAt: string | null = null;
+
+        for (const a of evAtt) {
+          if (a.marked_at) {
+            const ms = Date.parse(a.marked_at);
+            if (!Number.isNaN(ms)) {
+              if (ms < minMs) {
+                minMs = ms;
+                firstMarkedAt = a.marked_at;
+              }
+              if (ms > maxMs) {
+                maxMs = ms;
+                lastMarkedAt = a.marked_at;
+              }
+              if (a.status === 'PRESENT' && startMs !== undefined) {
+                if (ms <= startMs) onTimeCount += 1;
+                else lateCount += 1;
+              }
+            }
+          }
+        }
+
+        const totalEligible = eligible.length;
+        const attendancePercentage =
+          totalEligible === 0 ? 0 : Math.round((ev.presentCount / totalEligible) * 1000) / 10;
+
+        return {
+          sabhaEventId: ev.id,
+          title: ev.title,
+          sabhaDate: ev.sabhaDate,
+          startTime: ev.startTime,
+          status: ev.status,
+          totalEligible,
+          presentCount: ev.presentCount,
+          absentCount: ev.absentCount,
+          pendingCount: ev.pendingCount,
+          onTimeCount,
+          lateCount,
+          attendancePercentage,
+          visitorCount: ev.visitorCount,
+          firstMarkedAt,
+          lastMarkedAt,
+          markingDurationMinutes:
+            maxMs > 0 && Number.isFinite(minMs)
+              ? Math.max(0, Math.round((maxMs - minMs) / 60_000))
+              : null,
+        };
+      });
 
     const monthMap = new Map<string, { present: number; eligible: number; visitors: number }>();
     for (const ev of completedEvents) {
@@ -1592,6 +1846,7 @@ export class SupabaseMandalRepository implements MandalRepository {
       inactiveMembers: core.members.filter((m) => m.status === 'DEACTIVATED').length,
       teamRankings,
       memberStats,
+      sabhaBreakdown,
       sabhaHistory: core.events,
       monthlyTrends,
       absenceWarnings: core.members.filter(

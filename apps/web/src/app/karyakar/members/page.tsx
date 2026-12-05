@@ -83,7 +83,7 @@ export default function KaryakarMembersPage() {
         </button>
       }
     >
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-4">
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:rounded-2xl sm:border sm:bg-white sm:p-4">
         <input
           type="search"
           placeholder="Search assigned Haribhakto by name, phone, or ID..."
@@ -93,46 +93,33 @@ export default function KaryakarMembersPage() {
         />
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2 md:hidden">
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
             Loading Haribhakto...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
             No Haribhakto assigned to your team yet.
           </div>
         ) : (
           items.map((m) => (
-            <div key={m.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/karyakar/members/${m.id}`}
-                    className="block truncate font-semibold text-slate-900 hover:underline"
-                  >
-                    {m.fullName}
-                  </Link>
-                  <p className="truncate text-xs text-slate-500">{m.phone ?? 'No phone'}</p>
-                </div>
-                <StatusBadge status={m.status} />
-              </div>
-
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-600">
-                <span>Joined {m.joiningDate}</span>
-                <span>
-                  Absences: <span className="font-medium text-slate-800">{m.consecutiveAbsences}</span>
-                </span>
-              </div>
-
-              <div className="mt-3 flex justify-end border-t border-slate-100 pt-2.5">
-                <Link
-                  href={`/karyakar/members/${m.id}`}
-                  className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
-                >
-                  View
-                </Link>
-              </div>
+            <div
+              key={m.id}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3"
+            >
+              <Link
+                href={`/karyakar/members/${m.id}`}
+                className="min-w-0 flex-1 truncate text-sm font-semibold text-[#231F20] hover:underline"
+              >
+                {m.fullName}
+              </Link>
+              <Link
+                href={`/karyakar/members/${m.id}`}
+                className="inline-flex min-h-[36px] shrink-0 items-center rounded-xl border border-stone-200 bg-[#FFFDF9] px-3 py-1.5 text-xs font-semibold text-[#231F20] hover:border-[#E69B24] hover:bg-[#FFF8EE]"
+              >
+                View Details
+              </Link>
             </div>
           ))
         )}
@@ -186,7 +173,7 @@ export default function KaryakarMembersPage() {
                       href={`/karyakar/members/${m.id}`}
                       className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700"
                     >
-                      View
+                      View Details
                     </Link>
                   </td>
                 </tr>

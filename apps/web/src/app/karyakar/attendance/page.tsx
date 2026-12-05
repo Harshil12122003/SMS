@@ -15,9 +15,8 @@ import { useAuth } from '@/context/AuthContext';
 export default function KaryakarAttendancePage() {
   const { session, me, selectedMandal } = useAuth();
   const [selectedEventId, setSelectedEventId] = useState('');
-  const [draft, setDraft] = useState<Map<string, AttendanceStatus>>(new Map());
   const [search, setSearch] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [savingMemberId, setSavingMemberId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -62,52 +61,67 @@ export default function KaryakarAttendancePage() {
     { enabled: Boolean(session?.access_token && attendanceKey), ttlMs: 30_000 }
   );
 
-  useEffect(() => {
-    if (data) {
-      setDraft(new Map(data.rows.map((r) => [r.memberId, r.status])));
-    }
-  }, [data]);
-
   const error = actionError ?? queryError;
-  const setError = setActionError;
-  const loadAttendance = refreshAttendance;
 
-  async function handleSaveAll() {
+  async function markSingle(memberId: string, status: AttendanceStatus) {
     if (!session?.access_token || !selectedMandal?.mandalId || !data || !data.isEditable) return;
-    setSaving(true);
+    const targetRow = data.rows.find((r) => r.memberId === memberId);
+    if (!targetRow || targetRow.status === status) return;
+
     setActionError(null);
     setSavedMessage(null);
+    setSavingMemberId(memberId);
+
+    // Optimistic update for instant 0ms UI feedback
+    if (attendanceKey) {
+      const nextRows = data.rows.map((r) =>
+        r.memberId === memberId ? { ...r, status } : r
+      );
+      const present = nextRows.filter((r) => r.status === 'PRESENT').length;
+      const absent = nextRows.filter((r) => r.status === 'ABSENT').length;
+      const pending = nextRows.filter((r) => r.status === 'PENDING').length;
+      setQueryCacheData(attendanceKey, {
+        ...data,
+        rows: nextRows,
+        summary: {
+          ...data.summary,
+          present,
+          absent,
+          pending,
+        },
+      });
+    }
+
     try {
-      const changed = data.rows
-        .filter((r) => draft.get(r.memberId) !== r.status)
-        .map((r) => ({
-          memberId: r.memberId,
-          status: draft.get(r.memberId) ?? r.status,
-          expectedUpdatedAt: r.updatedAt,
-        }));
-
-      if (changed.length === 0) {
-        setSavedMessage('No changes to save.');
-        return;
-      }
-
       const updated = await apiFetch<KaryakarSabhaAttendanceData>(
         `/api/v1/karyakar/attendance/${data.sabha.id}`,
         {
           method: 'PATCH',
           accessToken: session.access_token,
           mandalId: selectedMandal.mandalId,
-          body: JSON.stringify({ records: changed }),
+          body: JSON.stringify({
+            records: [
+              {
+                memberId,
+                status,
+                expectedUpdatedAt: targetRow.updatedAt,
+              },
+            ],
+          }),
         }
       );
       if (attendanceKey) setQueryCacheData(attendanceKey, updated);
-      if (userScope) invalidateCachePrefix(`${userScope}:karyakar:dashboard`);
-      setDraft(new Map(updated.rows.map((r) => [r.memberId, r.status])));
-      setSavedMessage(`Saved ${changed.length} attendance update(s).`);
+      if (userScope) {
+        invalidateCachePrefix(`${userScope}:karyakar:dashboard`);
+        invalidateCachePrefix(`${userScope}:karyakar:history`);
+        invalidateCachePrefix(`${userScope}:karyakar:performance`);
+      }
+      setSavedMessage(`${targetRow.memberName}: saved as ${status}.`);
     } catch (err) {
       setActionError(err instanceof ApiRequestError ? err.message : 'Failed to save attendance');
+      await refreshAttendance();
     } finally {
-      setSaving(false);
+      setSavingMemberId((prev) => (prev === memberId ? null : prev));
     }
   }
 
@@ -118,23 +132,8 @@ export default function KaryakarAttendancePage() {
   });
 
   return (
-    <KaryakarLayout
-      title="Mark Attendance"
-      breadcrumb="Mark Attendance"
-      actions={
-        data?.isEditable ? (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSaveAll()}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save Attendance'}
-          </button>
-        ) : undefined
-      }
-    >
-      <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2.5 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:grid-cols-2 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-4">
+    <KaryakarLayout title="Mark Attendance" breadcrumb="Mark Attendance">
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-2 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-4">
         <input
           type="search"
           placeholder="Quick search assigned Haribhakto..."
@@ -202,7 +201,8 @@ export default function KaryakarAttendancePage() {
 
           <div className="space-y-2">
             {filteredRows.map((row) => {
-              const current = draft.get(row.memberId) ?? row.status;
+              const current = row.status;
+              const isRowSaving = savingMemberId === row.memberId;
               return (
                 <div
                   key={row.memberId}
@@ -211,7 +211,7 @@ export default function KaryakarAttendancePage() {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{row.memberName}</p>
                     <p className="text-xs text-slate-500">
-                      {row.phone ?? 'No phone'} · Current: {current}
+                      {row.phone ?? 'No phone'} · {isRowSaving ? 'Saving...' : `Status: ${current}`}
                     </p>
                   </div>
 
@@ -222,12 +222,8 @@ export default function KaryakarAttendancePage() {
                         <button
                           key={st}
                           type="button"
-                          disabled={!data.isEditable}
-                          onClick={() => {
-                            const next = new Map(draft);
-                            next.set(row.memberId, st);
-                            setDraft(next);
-                          }}
+                          disabled={!data.isEditable || isRowSaving}
+                          onClick={() => void markSingle(row.memberId, st)}
                           className={`inline-flex min-h-[48px] items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] sm:px-3.5 sm:text-xs ${
                             current === st
                               ? st === 'PRESENT'

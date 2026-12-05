@@ -19,9 +19,12 @@ function AttendanceContent() {
 
   const [selectedSabhaId, setSelectedSabhaId] = useState(searchParams.get('sabhaId') ?? '');
   const [search, setSearch] = useState('');
+  const [karyakarFilter, setKaryakarFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   const userScope = me?.user.id && selectedMandal?.mandalId
     ? `${me.user.id}:${selectedMandal.mandalId}`
@@ -40,8 +43,9 @@ function AttendanceContent() {
   const sabhas = sabhaRes?.items ?? [];
 
   useEffect(() => {
-    if (!selectedSabhaId && sabhas[0]) {
-      setSelectedSabhaId(sabhas[0].id);
+    if (!selectedSabhaId && sabhas.length > 0) {
+      const openFirst = sabhas.find((s) => s.status === 'OPEN') ?? sabhas[0];
+      if (openFirst) setSelectedSabhaId(openFirst.id);
     }
   }, [sabhas, selectedSabhaId]);
 
@@ -74,20 +78,21 @@ function AttendanceContent() {
       const nextRows = detail.rows.map((r) =>
         r.memberId === memberId ? { ...r, attendanceStatus: status } : r
       );
-      const presentCount = nextRows.filter((r) => r.attendanceStatus === 'PRESENT').length;
-      const absentCount = nextRows.filter((r) => r.attendanceStatus === 'ABSENT').length;
-      const pendingCount = nextRows.filter((r) => r.attendanceStatus === 'PENDING').length;
+      const present = nextRows.filter((r) => r.attendanceStatus === 'PRESENT').length;
+      const absent = nextRows.filter((r) => r.attendanceStatus === 'ABSENT').length;
+      const pending = nextRows.filter((r) => r.attendanceStatus === 'PENDING').length;
+      const total = detail.summary.totalEligible;
       setQueryCacheData(detailKey, {
         ...detail,
         rows: nextRows,
         summary: {
           ...detail.summary,
-          presentCount,
-          absentCount,
-          pendingCount,
+          present,
+          absent,
+          pending,
+          attendancePercentage: total === 0 ? 0 : Math.round((present / total) * 1000) / 10,
         },
       });
-      void refreshDetail();
     }
 
     try {
@@ -103,15 +108,62 @@ function AttendanceContent() {
         }),
       });
       if (detailKey) setQueryCacheData(detailKey, res);
-      if (userScope) invalidateCachePrefix(`${userScope}:mandal:dashboard`);
-      void refreshDetail();
+      if (userScope) {
+        invalidateCachePrefix(`${userScope}:mandal:dashboard`);
+        invalidateCachePrefix(`${userScope}:mandal:reports`);
+        invalidateCachePrefix(`${userScope}:mandal:sabha-events`);
+      }
+      setSavedMessage(`Updated attendance to ${status}.`);
     } catch (err) {
       setActionError(err instanceof ApiRequestError ? err.message : 'Failed to update attendance');
-      void refreshDetail();
+      await refreshDetail();
     }
   }
 
+  async function markFilteredBulk(status: AttendanceStatus) {
+    if (
+      !session?.access_token ||
+      !selectedMandal?.mandalId ||
+      !selectedSabhaId ||
+      filteredRows.length === 0
+    ) {
+      return;
+    }
+    setActionError(null);
+    setSavedMessage(null);
+    setBulkSaving(true);
+    try {
+      const res = await apiFetch<SabhaAttendanceDetail>('/api/v1/mandal/attendance', {
+        method: 'PUT',
+        accessToken: session.access_token,
+        mandalId: selectedMandal.mandalId,
+        body: JSON.stringify({
+          sabhaEventId: selectedSabhaId,
+          records: filteredRows.map((r) => ({ memberId: r.memberId, status })),
+          correctionReason:
+            detail?.sabha.status === 'COMPLETED' ? correctionReason || undefined : undefined,
+        }),
+      });
+      if (detailKey) setQueryCacheData(detailKey, res);
+      if (userScope) {
+        invalidateCachePrefix(`${userScope}:mandal:dashboard`);
+        invalidateCachePrefix(`${userScope}:mandal:reports`);
+        invalidateCachePrefix(`${userScope}:mandal:sabha-events`);
+      }
+      setSavedMessage(`Marked ${filteredRows.length} Haribhakto as ${status}.`);
+    } catch (err) {
+      setActionError(err instanceof ApiRequestError ? err.message : 'Failed to update attendance');
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
+  const karyakarOptions = Array.from(
+    new Set((detail?.rows ?? []).map((r) => r.assignedKaryakarName).filter(Boolean) as string[])
+  ).sort((a, b) => a.localeCompare(b));
+
   const filteredRows = (detail?.rows ?? []).filter((r) => {
+    if (karyakarFilter && r.assignedKaryakarName !== karyakarFilter) return false;
     if (statusFilter && r.attendanceStatus !== statusFilter) return false;
     if (search.trim()) {
       const term = search.trim().toLowerCase();
@@ -123,25 +175,67 @@ function AttendanceContent() {
     return true;
   });
 
+  const canMark =
+    detail && detail.sabha.status !== 'CANCELLED' && detail.sabha.status !== 'SCHEDULED';
+
   return (
-    <MandalLayout title="Attendance Monitoring" breadcrumb="Attendance">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2.5 border-b border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:grid-cols-3 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white/95 sm:p-4">
+    <MandalLayout
+      title="Mark & Monitor Attendance"
+      breadcrumb="Attendance"
+      actions={
+        canMark && filteredRows.length > 0 ? (
+          <>
+            <button
+              type="button"
+              disabled={bulkSaving}
+              onClick={() => void markFilteredBulk('PRESENT')}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Mark All Present ({filteredRows.length})
+            </button>
+            <button
+              type="button"
+              disabled={bulkSaving}
+              onClick={() => void markFilteredBulk('ABSENT')}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+            >
+              <X className="h-3.5 w-3.5" />
+              All Absent
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      <div className="sticky -top-4 z-10 -mx-4 mb-4 grid grid-cols-2 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-2 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-4 lg:grid-cols-4">
         <input
           type="search"
           placeholder="Search member or Karyakar..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
+          className="col-span-2 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none sm:col-span-1"
         />
         <select
           value={selectedSabhaId}
           onChange={(e) => setSelectedSabhaId(e.target.value)}
-          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
+          className="col-span-2 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none sm:col-span-1"
         >
           <option value="">Select Sabha Event...</option>
           {sabhas.map((s) => (
             <option key={s.id} value={s.id}>
               {s.sabhaDate} — {s.title} ({s.status})
+            </option>
+          ))}
+        </select>
+        <select
+          value={karyakarFilter}
+          onChange={(e) => setKaryakarFilter(e.target.value)}
+          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
+        >
+          <option value="">All Sampark Karyakars</option>
+          {karyakarOptions.map((k) => (
+            <option key={k} value={k}>
+              {k}
             </option>
           ))}
         </select>
@@ -156,6 +250,12 @@ function AttendanceContent() {
           <option value="PENDING">PENDING</option>
         </select>
       </div>
+
+      {savedMessage && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+          {savedMessage}
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
