@@ -330,16 +330,16 @@ function LoginFormContent() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#231F20] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#383334] active:scale-[0.98] disabled:opacity-60"
+                  className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#231F20] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#383334] active:scale-[0.98] disabled:opacity-60 dark:bg-[#E69B24] dark:text-[#14110F] dark:hover:bg-[#F5AD38]"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[#E69B24]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#E69B24] dark:text-[#14110F]" />
                       <span>Signing in...</span>
                     </>
                   ) : (
                     <>
-                      <LogIn className="h-4 w-4 text-[#E69B24]" />
+                      <LogIn className="h-4 w-4 text-[#E69B24] dark:text-[#14110F]" />
                       <span>Sign in</span>
                     </>
                   )}

@@ -21,18 +21,18 @@ html.dark {
 }
 
 html.dark body {
-  background-color: #0f1115;
+  background-color: #0b0e14;
   color: #f3f4f6;
 }
 
 html.dark .bg-white {
-  background-color: #171a21 !important;
+  background-color: #131720 !important;
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/85,
 html.dark .bg-white\/80 {
-  background-color: rgba(23, 26, 33, 0.92) !important;
+  background-color: rgba(19, 23, 32, 0.94) !important;
 }
 
 html.dark .bg-slate-50,
@@ -40,26 +40,27 @@ html.dark .bg-stone-50,
 html.dark .bg-\[\#FFFDF9\],
 html.dark .bg-\[\#FAF7F2\],
 html.dark .bg-\[\#FFF8EE\] {
-  background-color: #12151b !important;
+  background-color: #0f131b !important;
 }
 
 html.dark .bg-slate-100,
 html.dark .bg-stone-100 {
-  background-color: #1e222b !important;
+  background-color: #1c2230 !important;
 }
 
 html.dark .bg-slate-200,
 html.dark .bg-stone-200 {
-  background-color: #262b36 !important;
+  background-color: #252c3d !important;
 }
 
 html.dark .bg-slate-900 {
   background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
 }
 
 html.dark .from-amber-50\/70.via-white.to-white {
   background-image: none !important;
-  background-color: #1b1914 !important;
+  background-color: #181611 !important;
 }
 
 html.dark .bg-emerald-50,
@@ -93,27 +94,27 @@ html.dark .border-stone-200\/80,
 html.dark .border-stone-100,
 html.dark .border-stone-300,
 html.dark .border-white\/70 {
-  border-color: #262b36 !important;
+  border-color: #232938 !important;
 }
 
 html.dark .divide-slate-200 > :not(:last-child),
 html.dark .divide-slate-100 > :not(:last-child),
 html.dark .divide-stone-200 > :not(:last-child),
 html.dark .divide-stone-100 > :not(:last-child) {
-  border-color: #262b36 !important;
+  border-color: #1f2533 !important;
 }
 
 html.dark .border-emerald-200 {
-  border-color: rgba(16, 185, 129, 0.32) !important;
+  border-color: rgba(16, 185, 129, 0.34) !important;
 }
 
 html.dark .border-amber-200,
 html.dark .border-amber-300 {
-  border-color: rgba(245, 158, 11, 0.35) !important;
+  border-color: rgba(245, 158, 11, 0.36) !important;
 }
 
 html.dark .border-red-200 {
-  border-color: rgba(239, 68, 68, 0.32) !important;
+  border-color: rgba(239, 68, 68, 0.34) !important;
 }
 
 html.dark .ring-slate-200 {
@@ -121,21 +122,21 @@ html.dark .ring-slate-200 {
 }
 
 html.dark .ring-emerald-200 {
-  --tw-ring-color: rgba(16, 185, 129, 0.35) !important;
+  --tw-ring-color: rgba(16, 185, 129, 0.36) !important;
 }
 
 html.dark .ring-amber-200 {
-  --tw-ring-color: rgba(245, 158, 11, 0.35) !important;
+  --tw-ring-color: rgba(245, 158, 11, 0.36) !important;
 }
 
 html.dark .ring-red-200 {
-  --tw-ring-color: rgba(239, 68, 68, 0.35) !important;
+  --tw-ring-color: rgba(239, 68, 68, 0.36) !important;
 }
 
 html.dark .text-slate-900,
 html.dark .text-\[\#231F20\],
 html.dark .text-stone-900 {
-  color: #f5f5f4 !important;
+  color: #f8fafc !important;
 }
 
 html.dark .text-slate-800,
@@ -179,7 +180,7 @@ html.dark .hover\:bg-slate-100:hover,
 html.dark .hover\:bg-stone-100:hover,
 html.dark .hover\:bg-\[\#FFF8EE\]:hover,
 html.dark .hover\:bg-\[\#FFFDF9\]:hover {
-  background-color: #1e222b !important;
+  background-color: #1c2230 !important;
 }
 
 html.dark .hover\:bg-slate-800:hover {
@@ -188,15 +189,15 @@ html.dark .hover\:bg-slate-800:hover {
 
 html.dark .hover\:bg-amber-100:hover,
 html.dark .hover\:bg-amber-100\/70:hover {
-  background-color: rgba(245, 158, 11, 0.22) !important;
+  background-color: rgba(245, 158, 11, 0.24) !important;
 }
 
 html.dark .hover\:bg-emerald-100:hover {
-  background-color: rgba(16, 185, 129, 0.22) !important;
+  background-color: rgba(16, 185, 129, 0.24) !important;
 }
 
 html.dark .hover\:bg-red-100:hover {
-  background-color: rgba(239, 68, 68, 0.22) !important;
+  background-color: rgba(239, 68, 68, 0.24) !important;
 }
 
 html.dark .hover\:text-\[\#231F20\]:hover,
@@ -205,19 +206,32 @@ html.dark .hover\:text-slate-900:hover {
 }
 
 html.dark .hover\:border-slate-300:hover {
-  border-color: #3b4252 !important;
+  border-color: #3b465e !important;
 }
 
 html.dark .focus\:bg-white:focus {
-  background-color: #171a21 !important;
+  background-color: #0d1017 !important;
 }
 
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background-color: #111318 !important;
-  border-color: #2d3340 !important;
+  background-color: #0d1017 !important;
+  border-color: #2a3142 !important;
   color: #f3f4f6 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #e69b24 !important;
+  box-shadow: 0 0 0 3px rgba(230, 155, 36, 0.16) !important;
+  outline: none !important;
 }
 
 @keyframes fadeIn {
