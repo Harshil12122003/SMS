@@ -4,7 +4,7 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "src/server.ts",
+      "entrypoint": "dist/server.js",
       "buildCommand": "npm run build --workspace=@baps-sabha/shared && npm run build"
     },
     "web": {
