@@ -104,7 +104,9 @@ function AttendanceContent() {
           sabhaEventId: selectedSabhaId,
           records: [{ memberId, status }],
           correctionReason:
-            detail?.sabha.status === 'COMPLETED' ? correctionReason || undefined : undefined,
+            detail?.sabha.status === 'COMPLETED'
+              ? correctionReason.trim() || 'Nirikshak attendance update'
+              : undefined,
         }),
       });
       if (detailKey) setQueryCacheData(detailKey, res);
@@ -141,7 +143,9 @@ function AttendanceContent() {
           sabhaEventId: selectedSabhaId,
           records: filteredRows.map((r) => ({ memberId: r.memberId, status })),
           correctionReason:
-            detail?.sabha.status === 'COMPLETED' ? correctionReason || undefined : undefined,
+            detail?.sabha.status === 'COMPLETED'
+              ? correctionReason.trim() || 'Nirikshak attendance update'
+              : undefined,
         }),
       });
       if (detailKey) setQueryCacheData(detailKey, res);
