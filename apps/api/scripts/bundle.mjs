@@ -5,20 +5,8 @@ await build({
   bundle: true,
   platform: 'node',
   target: 'node20',
-  format: 'esm',
-  outfile: 'dist/server.js',
-  banner: {
-    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
-  },
-  external: [
-    'express',
-    'cors',
-    'helmet',
-    'compression',
-    'dotenv',
-    'zod',
-    '@supabase/supabase-js',
-  ],
+  format: 'cjs',
+  outfile: 'dist/server.cjs',
 });
 
-console.log('Bundled apps/api/dist/server.js');
+console.log('Bundled apps/api/dist/server.cjs');
