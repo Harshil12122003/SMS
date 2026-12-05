@@ -29,10 +29,19 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     requestHeaders.set('X-Mandal-Id', mandalId);
   }
 
+  const isBrowser = typeof window !== 'undefined';
+  const isLocalHost =
+    isBrowser &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const effectiveApiUrl =
+    isBrowser && !isLocalHost && publicEnv.apiUrl.includes('localhost')
+      ? ''
+      : publicEnv.apiUrl;
+
   const url =
-    typeof window === 'undefined' && process.env.API_URL
+    !isBrowser && process.env.API_URL
       ? new URL(path, process.env.API_URL).toString()
-      : `${publicEnv.apiUrl}${path}`;
+      : `${effectiveApiUrl}${path}`;
 
   const response = await fetch(url, {
     ...rest,
