@@ -21,6 +21,10 @@ const app = createApp({
   karyakarRepo,
 });
 
-app.listen(env.PORT, () => {
-  console.log(`BAPS Sabha API listening on port ${env.PORT} (${env.NODE_ENV})`);
-});
+if (!process.env.VERCEL) {
+  app.listen(env.PORT, () => {
+    console.log(`BAPS Sabha API listening on port ${env.PORT} (${env.NODE_ENV})`);
+  });
+}
+
+export default app;
