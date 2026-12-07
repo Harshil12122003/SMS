@@ -8,7 +8,8 @@ import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, useCachedQuery } from '@/lib/queryCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useAuth } from '@/context/AuthContext';
-import { ShieldCheck, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
+import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 
 export default function PlatformNirikshaksPage() {
   const { session, me } = useAuth();
@@ -108,58 +109,51 @@ export default function PlatformNirikshaksPage() {
         </button>
       }
     >
-      <div className="sticky -top-4 z-10 -mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:rounded-2xl sm:border sm:bg-white sm:p-3.5">
-        <input
-          type="search"
-          placeholder="Search Nirikshak..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        />
-        <span className="text-xs font-medium text-stone-500">
-          {items.length} Nirikshak(s)
-        </span>
-      </div>
+      <MobileSearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search Nirikshak..."
+      />
 
-      {/* Mobile Cards */}
-      <div className="space-y-3 md:hidden">
+      {/* Compact Mobile List */}
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
         {loading ? (
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
+          <div className="p-6 text-center text-sm text-stone-500">
             Loading Nirikshaks...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
+          <div className="p-6 text-center text-sm text-stone-500">
             No Nirikshaks found.
           </div>
         ) : (
-          items.map((n) => (
-            <div key={n.membershipId} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 truncate font-semibold text-[#231F20]">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#ED2124]" />
-                    <span className="truncate">{n.fullName}</span>
-                  </p>
-                  <p className="truncate text-xs text-stone-500">{n.email}</p>
+          <div className="divide-y divide-stone-100">
+            {items.map((n) => (
+              <div key={n.membershipId} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <InitialsAvatar
+                    name={n.fullName}
+                    tone={n.membershipStatus === 'ACTIVE' ? 'red' : 'default'}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#231F20]">{n.fullName}</p>
+                    <p className="truncate text-xs text-stone-500">
+                      {n.mandalName} · {n.email}
+                    </p>
+                  </div>
                 </div>
-                <StatusBadge status={n.membershipStatus} />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <StatusBadge status={n.membershipStatus} />
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleMembership(n)}
+                    className="rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-[#231F20] hover:bg-[#FFF8EE]"
+                  >
+                    {n.membershipStatus === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                  </button>
+                </div>
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-stone-600">
-                <span className="truncate">
-                  Mandal: <span className="font-medium text-[#231F20]">{n.mandalName}</span>
-                </span>
-              </div>
-              <div className="mt-3 flex justify-end border-t border-stone-100 pt-2.5">
-                <button
-                  type="button"
-                  onClick={() => void handleToggleMembership(n)}
-                  className="min-h-[36px] rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-[#231F20] hover:bg-[#FFF8EE]"
-                >
-                  {n.membershipStatus === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
-                </button>
-              </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
 

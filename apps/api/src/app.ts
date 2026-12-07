@@ -22,6 +22,7 @@ export interface AppConfig {
   platformRepo?: PlatformRepository;
   mandalRepo?: MandalRepository;
   karyakarRepo?: KaryakarRepository;
+  onSyncSabhas?: () => Promise<unknown>;
 }
 
 export function createApp(config: AppConfig) {
@@ -56,6 +57,22 @@ export function createApp(config: AppConfig) {
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/v1', healthRouter);
+
+  if (config.onSyncSabhas) {
+    app.get('/api/v1/cron/sabhas', async (req, res, next) => {
+      try {
+        const secret = process.env.CRON_SECRET;
+        if (secret && req.headers.authorization !== `Bearer ${secret}`) {
+          res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Invalid cron secret' } });
+          return;
+        }
+        const summary = await config.onSyncSabhas!();
+        res.json({ ok: true, summary });
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
 
   app.use(
     '/api/v1',

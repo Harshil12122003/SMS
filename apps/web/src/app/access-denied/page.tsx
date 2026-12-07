@@ -14,7 +14,7 @@ export default function AccessDeniedPage() {
           403 · Access Denied
         </span>
         <h1 className="mt-4 text-2xl font-bold text-slate-900">
-          Unauthorized Access
+          Access Denied
         </h1>
         <p className="mt-2 text-sm text-slate-600">
           Your account does not have permission to view this resource or your

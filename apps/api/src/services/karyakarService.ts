@@ -15,8 +15,13 @@ import { AppError } from '../middleware/errorHandler.js';
 import { computeMemberMetrics, computeTeamMetrics } from './attendanceEngine.js';
 import { TtlCache } from '../lib/ttlCache.js';
 import { invalidateMandalReadCache } from './mandalService.js';
+import { syncMandalSabhaSchedule } from './sabhaScheduler.js';
 
 const karyakarReadCache = new TtlCache<unknown>(500);
+
+export function invalidateKaryakarReadCache(_mandalId: string): void {
+  karyakarReadCache.clear();
+}
 
 function invalidateKaryakarTeamCache(mandalId: string, karyakarUserId: string): void {
   karyakarReadCache.delete(`kctx:${mandalId}:${karyakarUserId}`);
@@ -111,7 +116,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
         .order('full_name', { ascending: true }),
       this.admin
         .from('sabha_events')
-        .select('id, mandal_id, title, sabha_date, start_time, status, finalized_at, created_at')
+        .select('id, mandal_id, title, sabha_date, start_time, end_time, status, finalized_at, created_at')
         .eq('mandal_id', mandalId)
         .order('sabha_date', { ascending: false }),
       this.admin.from('users').select('full_name').eq('id', karyakarUserId).single(),
@@ -153,6 +158,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
       title: ev.title,
       sabhaDate: ev.sabha_date,
       startTime: String(ev.start_time).slice(0, 5),
+      endTime: ev.end_time ? String(ev.end_time).slice(0, 5) : null,
       timezone: 'Asia/Kolkata',
       status: ev.status,
       presentCount: 0,
@@ -334,6 +340,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
   }
 
   async getDashboard(mandalId: string, karyakarUserId: string): Promise<KaryakarDashboardData> {
+    void syncMandalSabhaSchedule(this.admin, mandalId).catch(() => undefined);
     const cacheKey = `kdash:${mandalId}:${karyakarUserId}`;
     const cached = karyakarReadCache.get(cacheKey) as KaryakarDashboardData | undefined;
     if (cached) return cached;
@@ -526,6 +533,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
   }
 
   async listSabhaEvents(mandalId: string): Promise<MandalSabhaEventItem[]> {
+    await syncMandalSabhaSchedule(this.admin, mandalId);
     const { data, error } = await this.admin
       .from('sabha_events')
       .select('*')
@@ -540,6 +548,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
       title: ev.title,
       sabhaDate: ev.sabha_date,
       startTime: String(ev.start_time).slice(0, 5),
+      endTime: ev.end_time ? String(ev.end_time).slice(0, 5) : null,
       timezone: 'Asia/Kolkata',
       status: ev.status,
       presentCount: 0,
@@ -556,6 +565,7 @@ export class SupabaseKaryakarRepository implements KaryakarRepository {
     karyakarUserId: string,
     sabhaEventId: string
   ): Promise<KaryakarSabhaAttendanceData> {
+    await syncMandalSabhaSchedule(this.admin, mandalId);
     const ctx = await this.loadTeamContext(mandalId, karyakarUserId);
     const sabha = ctx.events.find((e) => e.id === sabhaEventId);
     if (!sabha) {

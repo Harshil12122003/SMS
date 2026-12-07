@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Reset password</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Reset Password</h1>
         <p className="mt-1 text-sm text-slate-600">
           Enter your account email and we will send a password reset link.
         </p>

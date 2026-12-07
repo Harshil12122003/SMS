@@ -38,6 +38,7 @@ html.dark .bg-white\/80 {
 html.dark .bg-slate-50,
 html.dark .bg-stone-50,
 html.dark .bg-\[\#FFFDF9\],
+html.dark .bg-\[\#FFFDF9\]\/95,
 html.dark .bg-\[\#FAF7F2\],
 html.dark .bg-\[\#FFF8EE\] {
   background-color: #0f131b !important;
@@ -292,6 +293,19 @@ html.dark textarea:focus {
   animation: slideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes splashShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-splash-shimmer {
+  animation: splashShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-fade-in-up,
@@ -357,6 +371,19 @@ html.dark textarea:focus {
 
 .animate-slide-in-up {
   animation: slideInUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes splashShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-splash-shimmer {
+  animation: splashShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   title: 'BAPS Sabha Management System',
   description: 'Multi-Mandal Sabha, Attendance & Karyakar Management Platform',
   icons: {
-    icon: '/baps-logo.jpg',
-    apple: '/baps-logo.jpg',
+    icon: '/baps-logo-color.png',
+    apple: '/baps-logo-color.png',
   },
 };
 

@@ -17,6 +17,8 @@ import {
   Users,
 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
+import { SignatureSplashScreen } from '@/components/ui/SignatureSplashScreen';
+import { BapsLogo } from '@/components/ui/BapsLogo';
 import { ThemeToggleButton } from '@/components/ui/ThemeToggleButton';
 import { useAuth } from '@/context/AuthContext';
 
@@ -47,11 +49,7 @@ function BrandedLoadingScreen({ message }: { message: string }) {
     <div className="animate-fade-in flex min-h-screen flex-col items-center justify-center bg-[#FAF7F2] px-4">
       <div className="flex flex-col items-center text-center">
         <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl border border-stone-200 bg-white p-2.5 shadow-md">
-          <img
-            src="/baps-logo.jpg"
-            alt="BAPS Swaminarayan"
-            className="h-full w-full object-contain"
-          />
+          <BapsLogo className="h-full w-full object-contain" />
           <span className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#ED2124] text-white shadow-sm">
             <Loader2 className="h-4 w-4 animate-spin" />
           </span>
@@ -89,11 +87,11 @@ function LoginFormContent() {
   }, [authLoading, me, router, session]);
 
   if (authLoading) {
-    return <BrandedLoadingScreen message="Checking your session..." />;
+    return <SignatureSplashScreen subtitle="Preparing your Sabha console..." />;
   }
 
   if (session && me) {
-    return <BrandedLoadingScreen message="Opening your Sabha console..." />;
+    return <SignatureSplashScreen subtitle="Opening your Sabha console..." />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -139,11 +137,7 @@ function LoginFormContent() {
         <MandalaBackdropPattern />
         <div className="animate-fade-in-up relative mx-auto flex max-w-md flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#E69B24] bg-white p-1.5 shadow-md">
-            <img
-              src="/baps-logo.jpg"
-              alt="BAPS Swaminarayan"
-              className="h-full w-full object-contain"
-            />
+            <BapsLogo className="h-full w-full object-contain" />
           </div>
           <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-[11px] font-semibold tracking-wider text-[#FBBF24] uppercase">
             <Sparkles className="h-3 w-3" />
@@ -168,11 +162,7 @@ function LoginFormContent() {
             <div className="relative">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E69B24] bg-white p-1.5 shadow-md">
-                  <img
-                    src="/baps-logo.jpg"
-                    alt="BAPS Swaminarayan"
-                    className="h-full w-full object-contain"
-                  />
+                  <BapsLogo className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FBBF24]">
@@ -360,7 +350,7 @@ function LoginFormContent() {
 
 export function LoginScreen() {
   return (
-    <Suspense fallback={<BrandedLoadingScreen message="Loading Sabha Console..." />}>
+    <Suspense fallback={<SignatureSplashScreen subtitle="Loading Sabha Console..." />}>
       <LoginFormContent />
     </Suspense>
   );

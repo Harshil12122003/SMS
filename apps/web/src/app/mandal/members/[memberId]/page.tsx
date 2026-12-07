@@ -114,11 +114,11 @@ export default function MemberProfilePage() {
     >
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-          Loading member profile...
+          Loading Haribhakt profile...
         </div>
       ) : !profile ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
-          Member not found.
+          Haribhakt not found.
         </div>
       ) : (
         <div className="space-y-6">
@@ -135,7 +135,7 @@ export default function MemberProfilePage() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">Member Details</h2>
+                  <h2 className="text-base font-semibold text-slate-900">Haribhakt Details</h2>
                   <p className="font-mono text-xs text-slate-500">
                     Permanent ID: {profile.member.id}
                   </p>

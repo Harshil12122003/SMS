@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AuthGuard } from '@/components/AuthGuard';
+import { BapsLogo } from '@/components/ui/BapsLogo';
 import { ThemeToggleButton } from '@/components/ui/ThemeToggleButton';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -37,11 +38,13 @@ export function MandalLayout({
   title,
   breadcrumb,
   actions,
+  mobileHeaderAction,
   children,
 }: {
   title: string;
   breadcrumb?: string;
   actions?: React.ReactNode;
+  mobileHeaderAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -65,11 +68,9 @@ export function MandalLayout({
         >
           <div className="flex h-16 items-center justify-between border-b border-stone-200 px-4">
             <div className="flex min-w-0 items-center gap-2.5">
-              <img
-                src="/baps-logo.jpg"
-                alt="BAPS"
-                className="h-9 w-9 shrink-0 rounded-lg border border-[#E69B24]/40 bg-white object-contain p-0.5 shadow-2xs"
-              />
+              <div className="h-9 w-9 shrink-0 rounded-lg border border-[#E69B24]/40 bg-white p-0.5 shadow-2xs">
+                <BapsLogo className="h-full w-full object-contain" alt="BAPS" />
+              </div>
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#ED2124]">
                   Mandal Nirikshak
@@ -135,7 +136,7 @@ export function MandalLayout({
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="shrink-0 border-b border-stone-200 bg-white/95 backdrop-blur">
+          <header className="relative z-30 shrink-0 border-b border-stone-200 bg-white">
             <div className="flex h-14 items-center justify-between gap-2 px-3.5 sm:h-16 sm:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <button
@@ -155,10 +156,11 @@ export function MandalLayout({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {actions && <div className="hidden sm:flex sm:items-center sm:gap-2">{actions}</div>}
+                {mobileHeaderAction && <div className="sm:hidden">{mobileHeaderAction}</div>}
                 <ThemeToggleButton />
               </div>
             </div>
-            {actions && (
+            {actions && !mobileHeaderAction && (
               <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 px-3.5 py-2 sm:hidden">
                 {actions}
               </div>
@@ -176,7 +178,7 @@ export function MandalLayout({
         {/* Static Mobile Bottom Navigation */}
         <nav
           aria-label="Mobile quick navigation"
-          className="grid shrink-0 grid-cols-5 border-t border-stone-200 bg-white/95 backdrop-blur lg:hidden"
+          className="grid shrink-0 grid-cols-5 gap-1 border-t border-stone-200 bg-white/95 px-2 py-1.5 backdrop-blur lg:hidden"
         >
           {NAV_ITEMS.filter((i) => i.bottom).map((item) => {
             const Icon = item.icon;
@@ -187,15 +189,14 @@ export function MandalLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition-all duration-150 active:scale-95 ${
-                  active ? 'text-[#231F20]' : 'text-stone-500 hover:text-[#231F20]'
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-medium transition-all duration-150 active:scale-95 ${
+                  active
+                    ? 'bg-[#FFF8EE] font-semibold text-[#B45309]'
+                    : 'text-stone-500 hover:text-[#231F20]'
                 }`}
               >
-                {active && (
-                  <span className="animate-scale-in absolute top-0 h-0.5 w-7 rounded-full bg-[#ED2124]" />
-                )}
                 <Icon
-                  className={`h-5 w-5 transition-transform duration-150 ${
+                  className={`h-4 w-4 transition-transform duration-150 ${
                     active ? 'scale-110 text-[#D97706]' : 'text-stone-400'
                   }`}
                 />

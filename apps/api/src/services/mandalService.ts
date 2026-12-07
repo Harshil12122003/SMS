@@ -24,6 +24,7 @@ import {
 } from './attendanceEngine.js';
 import { invalidateUserAuthCache } from './authService.js';
 import { TtlCache } from '../lib/ttlCache.js';
+import { addMinutesToHhMm, syncMandalSabhaSchedule } from './sabhaScheduler.js';
 
 const mandalReadCache = new TtlCache<unknown>(500);
 
@@ -117,13 +118,13 @@ export interface MandalRepository {
   createSabhaEvent(
     mandalId: string,
     actorUserId: string,
-    input: { title: string; sabhaDate: string; startTime: string }
+    input: { title: string; sabhaDate: string; startTime: string; endTime?: string }
   ): Promise<MandalSabhaEventItem>;
   updateSabhaEvent(
     mandalId: string,
     actorUserId: string,
     sabhaEventId: string,
-    input: { title?: string; sabhaDate?: string; startTime?: string }
+    input: { title?: string; sabhaDate?: string; startTime?: string; endTime?: string }
   ): Promise<MandalSabhaEventItem>;
   changeSabhaStatus(
     mandalId: string,
@@ -156,7 +157,12 @@ export interface MandalRepository {
   updateSettings(
     mandalId: string,
     actorUserId: string,
-    input: { sabhaWeekday: number; sabhaStartTime: string; timezone: 'Asia/Kolkata' }
+    input: {
+      sabhaWeekday: number;
+      sabhaStartTime: string;
+      sabhaEndTime?: string;
+      timezone: 'Asia/Kolkata';
+    }
   ): Promise<MandalSettingsData>;
 }
 
@@ -165,7 +171,7 @@ export class SupabaseMandalRepository implements MandalRepository {
 
   private async writeAudit(entry: {
     mandalId: string;
-    actorUserId: string;
+    actorUserId: string | null;
     action: string;
     entityType: string;
     entityId?: string | null;
@@ -260,7 +266,7 @@ export class SupabaseMandalRepository implements MandalRepository {
           .eq('role', 'SAMPARK_KARYAKAR'),
         this.admin
           .from('sabha_events')
-          .select('id, mandal_id, title, sabha_date, start_time, status, finalized_at, created_at')
+          .select('id, mandal_id, title, sabha_date, start_time, end_time, status, finalized_at, created_at')
           .eq('mandal_id', mandalId)
           .order('sabha_date', { ascending: false })
           .range(0, 999),
@@ -337,6 +343,7 @@ export class SupabaseMandalRepository implements MandalRepository {
         title: ev.title,
         sabhaDate: ev.sabha_date,
         startTime: String(ev.start_time).slice(0, 5),
+        endTime: ev.end_time ? String(ev.end_time).slice(0, 5) : null,
         timezone: 'Asia/Kolkata',
         status: ev.status,
         presentCount: counts.present,
@@ -365,9 +372,9 @@ export class SupabaseMandalRepository implements MandalRepository {
     return core;
   }
 
-  private async recalculateAndApplyAutoDeactivation(
+  async recalculateAndApplyAutoDeactivation(
     mandalId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     triggerSabhaEventId: string | null
   ): Promise<void> {
     const core = await this.loadMandalCore(mandalId);
@@ -445,6 +452,7 @@ export class SupabaseMandalRepository implements MandalRepository {
   }
 
   async getDashboard(mandalId: string): Promise<MandalDashboardData> {
+    void syncMandalSabhaSchedule(this.admin, mandalId).catch(() => undefined);
     const cacheKey = `dash:${mandalId}`;
     const cached = mandalReadCache.get(cacheKey) as MandalDashboardData | undefined;
     if (cached) return cached;
@@ -501,7 +509,7 @@ export class SupabaseMandalRepository implements MandalRepository {
         createdAt: l.createdAt,
       })),
     };
-    mandalReadCache.set(cacheKey, result, 20_000);
+    mandalReadCache.set(cacheKey, result, 60_000);
     return result;
   }
 
@@ -943,7 +951,7 @@ export class SupabaseMandalRepository implements MandalRepository {
         createdAt: k.createdAt,
       };
     });
-    mandalReadCache.set(cacheKey, result, 20_000);
+    mandalReadCache.set(cacheKey, result, 60_000);
     return result;
   }
 
@@ -1126,6 +1134,7 @@ export class SupabaseMandalRepository implements MandalRepository {
   }
 
   async listSabhaEvents(mandalId: string): Promise<MandalSabhaEventItem[]> {
+    await syncMandalSabhaSchedule(this.admin, mandalId);
     const cacheKey = `sabhas:${mandalId}`;
     const cached = mandalReadCache.get(cacheKey) as MandalSabhaEventItem[] | undefined;
     if (cached) return cached;
@@ -1162,6 +1171,7 @@ export class SupabaseMandalRepository implements MandalRepository {
         title: ev.title,
         sabhaDate: ev.sabha_date,
         startTime: String(ev.start_time).slice(0, 5),
+        endTime: ev.end_time ? String(ev.end_time).slice(0, 5) : null,
         timezone: 'Asia/Kolkata',
         status: ev.status,
         presentCount: c.present,
@@ -1180,7 +1190,7 @@ export class SupabaseMandalRepository implements MandalRepository {
   async createSabhaEvent(
     mandalId: string,
     actorUserId: string,
-    input: { title: string; sabhaDate: string; startTime: string }
+    input: { title: string; sabhaDate: string; startTime: string; endTime?: string }
   ): Promise<MandalSabhaEventItem> {
     const { data: dup } = await this.admin
       .from('sabha_events')
@@ -1198,6 +1208,7 @@ export class SupabaseMandalRepository implements MandalRepository {
       );
     }
 
+    const endHhMm = input.endTime ?? addMinutesToHhMm(input.startTime, 120);
     const { data, error } = await this.admin
       .from('sabha_events')
       .insert({
@@ -1205,6 +1216,7 @@ export class SupabaseMandalRepository implements MandalRepository {
         title: input.title,
         sabha_date: input.sabhaDate,
         start_time: `${input.startTime}:00`,
+        end_time: `${endHhMm}:00`,
         timezone: 'Asia/Kolkata',
         status: 'SCHEDULED',
         created_by: actorUserId,
@@ -1234,7 +1246,7 @@ export class SupabaseMandalRepository implements MandalRepository {
     mandalId: string,
     actorUserId: string,
     sabhaEventId: string,
-    input: { title?: string; sabhaDate?: string; startTime?: string }
+    input: { title?: string; sabhaDate?: string; startTime?: string; endTime?: string }
   ): Promise<MandalSabhaEventItem> {
     const list = await this.listSabhaEvents(mandalId);
     const existing = list.find((e) => e.id === sabhaEventId);
@@ -1247,6 +1259,7 @@ export class SupabaseMandalRepository implements MandalRepository {
     if (input.title !== undefined) patch.title = input.title;
     if (input.sabhaDate !== undefined) patch.sabha_date = input.sabhaDate;
     if (input.startTime !== undefined) patch.start_time = `${input.startTime}:00`;
+    if (input.endTime !== undefined) patch.end_time = `${input.endTime}:00`;
 
     const { error } = await this.admin
       .from('sabha_events')
@@ -1345,6 +1358,7 @@ export class SupabaseMandalRepository implements MandalRepository {
   }
 
   async getSabhaAttendance(mandalId: string, sabhaEventId: string): Promise<SabhaAttendanceDetail> {
+    await syncMandalSabhaSchedule(this.admin, mandalId);
     const core = await this.loadMandalCore(mandalId);
     const sabha = core.events.find((e) => e.id === sabhaEventId);
     if (!sabha) throw new AppError(404, 'SABHA_NOT_FOUND', 'Sabha event not found');
@@ -1483,7 +1497,7 @@ export class SupabaseMandalRepository implements MandalRepository {
       };
     });
 
-    mandalReadCache.set(cacheKey, result, 20_000);
+    mandalReadCache.set(cacheKey, result, 60_000);
     return result;
   }
 
@@ -1535,7 +1549,7 @@ export class SupabaseMandalRepository implements MandalRepository {
 
     const core = await this.loadMandalCore(mandalId);
     const result = this.buildReportsFromCore(core);
-    mandalReadCache.set(cacheKey, result, 20_000);
+    mandalReadCache.set(cacheKey, result, 60_000);
     return result;
   }
 
@@ -1648,16 +1662,15 @@ export class SupabaseMandalRepository implements MandalRepository {
       };
     });
 
-    // Rank Haribhakto by on-time attendance first, then attendance %, then total Sabhas attended
+    // Rank Haribhakto by overall attendance %, then total Sabhas attended, then lowest absence streak
     unsortedMembers.sort((a, b) => {
-      if (b.onTimeCount !== a.onTimeCount) return b.onTimeCount - a.onTimeCount;
       if (b.attendancePercentage !== a.attendancePercentage) {
         return b.attendancePercentage - a.attendancePercentage;
       }
       if (b.presentCount !== a.presentCount) return b.presentCount - a.presentCount;
-      const aOff = a.avgArrivalOffsetMinutes ?? 9999;
-      const bOff = b.avgArrivalOffsetMinutes ?? 9999;
-      if (aOff !== bOff) return aOff - bOff;
+      if (a.consecutiveAbsences !== b.consecutiveAbsences) {
+        return a.consecutiveAbsences - b.consecutiveAbsences;
+      }
       return a.fullName.localeCompare(b.fullName);
     });
 
@@ -1740,11 +1753,13 @@ export class SupabaseMandalRepository implements MandalRepository {
     });
 
     unsortedTeams.sort((a, b) => {
-      if (b.onTimeCount !== a.onTimeCount) return b.onTimeCount - a.onTimeCount;
       if (b.attendancePercentage !== a.attendancePercentage) {
         return b.attendancePercentage - a.attendancePercentage;
       }
-      return b.punctualityPercentage - a.punctualityPercentage;
+      if (b.presentMemberEvents !== a.presentMemberEvents) {
+        return b.presentMemberEvents - a.presentMemberEvents;
+      }
+      return a.karyakarName.localeCompare(b.karyakarName);
     });
 
     const teamRankings = unsortedTeams.map((t, idx) => ({
@@ -1891,10 +1906,16 @@ export class SupabaseMandalRepository implements MandalRepository {
 
     if (error || !data) throw new AppError(404, 'SETTINGS_NOT_FOUND', 'Mandal settings not found');
 
+    const startHhMm = String(data.sabha_start_time).slice(0, 5);
+    const endHhMm = data.sabha_end_time
+      ? String(data.sabha_end_time).slice(0, 5)
+      : addMinutesToHhMm(startHhMm, 120);
+
     return {
       mandalId: data.mandal_id,
       sabhaWeekday: data.sabha_weekday,
-      sabhaStartTime: String(data.sabha_start_time).slice(0, 5),
+      sabhaStartTime: startHhMm,
+      sabhaEndTime: endHhMm,
       timezone: 'Asia/Kolkata',
       autoDeactivateAbsences: data.auto_deactivate_absences,
       updatedAt: data.updated_at,
@@ -1904,13 +1925,20 @@ export class SupabaseMandalRepository implements MandalRepository {
   async updateSettings(
     mandalId: string,
     actorUserId: string,
-    input: { sabhaWeekday: number; sabhaStartTime: string; timezone: 'Asia/Kolkata' }
+    input: {
+      sabhaWeekday: number;
+      sabhaStartTime: string;
+      sabhaEndTime?: string;
+      timezone: 'Asia/Kolkata';
+    }
   ): Promise<MandalSettingsData> {
+    const endHhMm = input.sabhaEndTime ?? addMinutesToHhMm(input.sabhaStartTime, 120);
     const { error } = await this.admin
       .from('mandal_settings')
       .update({
         sabha_weekday: input.sabhaWeekday,
         sabha_start_time: `${input.sabhaStartTime}:00`,
+        sabha_end_time: `${endHhMm}:00`,
         timezone: input.timezone,
         updated_by: actorUserId,
       })
@@ -1927,6 +1955,7 @@ export class SupabaseMandalRepository implements MandalRepository {
       metadata: input,
     });
     invalidateMandalReadCache(mandalId);
+    await syncMandalSabhaSchedule(this.admin, mandalId, { force: true });
 
     return this.getSettings(mandalId);
   }

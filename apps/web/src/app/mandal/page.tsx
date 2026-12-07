@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import type { MandalDashboardData } from '@baps-sabha/shared';
 import { MandalLayout } from '@/components/mandal/MandalLayout';
 import { StatusBadge } from '@/components/platform/StatusBadge';
+import { InitialsAvatar } from '@/components/ui/MobileSearchFilterBar';
 import { KpiGridSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { apiFetch } from '@/lib/apiClient';
@@ -14,14 +15,17 @@ import {
   AlertTriangle,
   CalendarPlus,
   CheckCircle2,
+  Plus,
   UserCheck,
   UserPlus,
   Users,
   UserX,
+  X,
 } from 'lucide-react';
 
 export default function MandalDashboardPage() {
   const { session, me, selectedMandal } = useAuth();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const { data, loading, error } = useCachedQuery<MandalDashboardData>(
     me?.user.id && selectedMandal?.mandalId
       ? `${me.user.id}:${selectedMandal.mandalId}:mandal:dashboard`
@@ -48,7 +52,7 @@ export default function MandalDashboardPage() {
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <UserPlus className="h-3.5 w-3.5 text-slate-500" />
-            Add Haribhakto
+            Add Haribhakt
           </Link>
           <Link
             href="/mandal/karyakars?add=1"
@@ -65,6 +69,58 @@ export default function MandalDashboardPage() {
             Create Sabha
           </Link>
         </>
+      }
+      mobileHeaderAction={
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setQuickAddOpen((prev) => !prev)}
+            aria-expanded={quickAddOpen}
+            aria-label="Quick Add"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform active:scale-95"
+          >
+            {quickAddOpen ? (
+              <X className="h-4 w-4 text-amber-300" />
+            ) : (
+              <Plus className="h-4 w-4 text-amber-300" />
+            )}
+          </button>
+
+          {quickAddOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setQuickAddOpen(false)}
+              />
+              <div className="animate-scale-in absolute right-0 z-40 mt-2 w-52 overflow-hidden rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl">
+                <Link
+                  href="/mandal/members?add=1"
+                  onClick={() => setQuickAddOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#231F20] hover:bg-[#FFF8EE]"
+                >
+                  <UserPlus className="h-4 w-4 text-[#D97706]" />
+                  Add Haribhakt
+                </Link>
+                <Link
+                  href="/mandal/karyakars?add=1"
+                  onClick={() => setQuickAddOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#231F20] hover:bg-[#FFF8EE]"
+                >
+                  <UserCheck className="h-4 w-4 text-[#D97706]" />
+                  Add Karyakar
+                </Link>
+                <Link
+                  href="/mandal/sabhas?create=1"
+                  onClick={() => setQuickAddOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#231F20] hover:bg-[#FFF8EE]"
+                >
+                  <CalendarPlus className="h-4 w-4 text-emerald-600" />
+                  Create Sabha
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
       }
     >
       {loading && (
@@ -127,39 +183,40 @@ export default function MandalDashboardPage() {
 
           {/* Alerts & Quick Links */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-900">
-                  <AlertTriangle className="h-4 w-4 text-amber-700" />
-                  Absence Warnings ({data.stats.membersWithAbsenceWarnings})
+                <h2 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-amber-900">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span className="truncate">
+                    Absence Warnings ({data.stats.membersWithAbsenceWarnings})
+                  </span>
                 </h2>
                 <Link
                   href="/mandal/reports"
-                  className="text-xs font-medium text-amber-800 hover:underline"
+                  className="shrink-0 whitespace-nowrap text-xs font-medium text-amber-800 hover:underline"
                 >
-                  View warnings
+                  View
                 </Link>
               </div>
               <p className="mt-1 text-xs text-amber-800">
-                Active members with 2 or more consecutive eligible Sabha absences
-                (4 consecutive absences trigger automatic deactivation).
+                2+ consecutive absences (4 = auto-deactivate).
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Unassigned Haribhakto ({data.stats.unassignedMembersCount})
+                <h2 className="truncate text-sm font-semibold text-slate-900">
+                  Unassigned ({data.stats.unassignedMembersCount})
                 </h2>
                 <Link
                   href="/mandal/members?unassigned=1"
                   className="shrink-0 whitespace-nowrap text-xs font-medium text-amber-700 hover:underline"
                 >
-                  Assign Karyakar
+                  Assign
                 </Link>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                Active Haribhakto currently without an active Sampark Karyakar.
+                Active Haribhakto without a Karyakar.
               </p>
             </div>
           </div>
@@ -181,11 +238,17 @@ export default function MandalDashboardPage() {
               ) : (
                 data.recentSabhas.map((s) => (
                   <div key={s.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-slate-900">{s.title}</p>
-                      <p className="text-slate-500">
-                        {s.sabhaDate} at {s.startTime} · P:{s.presentCount} A:{s.absentCount}
-                      </p>
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <InitialsAvatar
+                        name={s.title}
+                        tone={s.status === 'OPEN' ? 'amber' : s.status === 'COMPLETED' ? 'emerald' : 'default'}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">{s.title}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          {s.sabhaDate} · {s.startTime} · P:{s.presentCount} A:{s.absentCount}
+                        </p>
+                      </div>
                     </div>
                     <StatusBadge status={s.status} />
                   </div>

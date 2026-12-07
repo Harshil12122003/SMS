@@ -44,6 +44,10 @@ export const UpdateSabhaEventSchema = z.object({
     .string()
     .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)')
     .optional(),
+  endTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)')
+    .optional(),
 });
 
 export const MandalAttendanceUpdateSchema = z.object({
@@ -150,6 +154,7 @@ export interface MandalSabhaEventItem {
   title: string;
   sabhaDate: string;
   startTime: string;
+  endTime?: string | null;
   timezone: 'Asia/Kolkata';
   status: z.infer<typeof SabhaStatusSchema>;
   presentCount: number;
@@ -284,6 +289,7 @@ export interface MandalSettingsData {
   mandalId: string;
   sabhaWeekday: number;
   sabhaStartTime: string;
+  sabhaEndTime?: string;
   timezone: 'Asia/Kolkata';
   autoDeactivateAbsences: number;
   updatedAt: string;

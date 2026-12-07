@@ -9,11 +9,13 @@ import { StatusBadge } from '@/components/platform/StatusBadge';
 import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, useCachedQuery } from '@/lib/queryCache';
 import { useAuth } from '@/context/AuthContext';
-import { UserCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, UserPlus } from 'lucide-react';
+import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 
 function KaryakarsContent() {
   const { session, me, selectedMandal } = useAuth();
   const searchParams = useSearchParams();
+  const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(searchParams.get('add') === '1');
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
@@ -32,7 +34,16 @@ function KaryakarsContent() {
     { enabled: Boolean(session?.access_token && userScope), ttlMs: 45_000 }
   );
 
-  const items = data?.items ?? [];
+  const allItems = data?.items ?? [];
+  const items = allItems.filter((k) => {
+    if (!search.trim()) return true;
+    const t = search.trim().toLowerCase();
+    return (
+      k.fullName.toLowerCase().includes(t) ||
+      k.email.toLowerCase().includes(t) ||
+      (k.phone ?? '').toLowerCase().includes(t)
+    );
+  });
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -87,60 +98,52 @@ function KaryakarsContent() {
         </button>
       }
     >
-      {/* Mobile Cards */}
-      <div className="space-y-3 md:hidden">
+      <MobileSearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search Karyakar by name, email, phone..."
+      />
+
+      {/* Compact Mobile List */}
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-slate-500">
             Loading Karyakars...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-            No Sampark Karyakars in this Mandal yet.
+          <div className="p-6 text-center text-sm text-slate-500">
+            No Sampark Karyakars match your search.
           </div>
         ) : (
-          items.map((k) => (
-            <div key={k.membershipId} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/mandal/karyakars/${k.userId}`}
-                    className="flex items-center gap-1.5 truncate font-semibold text-slate-900 hover:underline"
-                  >
-                    <UserCheck className="h-4 w-4 shrink-0 text-amber-700" />
-                    <span className="truncate">{k.fullName}</span>
-                  </Link>
-                  <p className="truncate text-xs text-slate-500">
-                    {k.email} {k.phone ? `· ${k.phone}` : ''}
-                  </p>
+          <div className="divide-y divide-stone-100">
+            {items.map((k) => (
+              <Link
+                key={k.membershipId}
+                href={`/mandal/karyakars/${k.userId}`}
+                className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#FFFDF9]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <InitialsAvatar
+                    name={k.fullName}
+                    tone={k.status === 'ACTIVE' ? 'default' : 'amber'}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{k.fullName}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {k.assignedMemberCount} members · {k.phone ?? k.email}
+                    </p>
+                  </div>
                 </div>
-                <StatusBadge status={k.status} />
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-600">
-                <span>
-                  Members: <span className="font-semibold text-slate-900">{k.assignedMemberCount}</span>
-                </span>
-                <span>
-                  Team Attendance:{' '}
-                  <span className="font-semibold text-slate-900">{k.teamAttendancePercentage}%</span>
-                </span>
-              </div>
-              <div className="mt-3 flex gap-2 border-t border-slate-100 pt-2.5">
-                <Link
-                  href={`/mandal/karyakars/${k.userId}`}
-                  className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
-                >
-                  Profile
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleToggle(k)}
-                  className="min-h-[36px] flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  {k.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </button>
-              </div>
-            </div>
-          ))
+                <div className="flex shrink-0 items-center gap-2 text-right">
+                  <div>
+                    <p className="text-sm font-bold text-emerald-700">{k.teamAttendancePercentage}%</p>
+                    <p className="text-[11px] text-slate-500">{k.status}</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-stone-400" />
+                </div>
+              </Link>
+            ))}
+          </div>
         )}
       </div>
 
@@ -148,8 +151,8 @@ function KaryakarsContent() {
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3">Karyakar</th>
-              <th className="px-4 py-3">Assigned Members</th>
+              <th className="px-4 py-3">Sampark Karyakar</th>
+              <th className="px-4 py-3">Haribhakto</th>
               <th className="px-4 py-3">Team Attendance %</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Actions</th>

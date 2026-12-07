@@ -147,7 +147,7 @@ export default function KaryakarDashboardPage() {
                 <AnimatedNumber value={data.stats.membersWithAbsenceWarnings} />
               </p>
               <Link
-                href="/karyakar/absence-warnings"
+                href="/karyakar/members?filter=warnings"
                 className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#ED2124] hover:underline"
               >
                 Follow-ups
@@ -197,11 +197,11 @@ export default function KaryakarDashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">Recent Sabha History</h2>
               <Link
-                href="/karyakar/performance"
+                href="/karyakar/attendance"
                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-amber-700 hover:underline"
               >
                 <BarChart3 className="h-3.5 w-3.5" />
-                Performance
+                Attendance
               </Link>
             </div>
             <div className="mt-3 divide-y divide-slate-100 text-xs">

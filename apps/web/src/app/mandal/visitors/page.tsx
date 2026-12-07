@@ -6,6 +6,7 @@ import { MandalLayout } from '@/components/mandal/MandalLayout';
 import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { UserPlus } from 'lucide-react';
+import { InitialsAvatar } from '@/components/ui/MobileSearchFilterBar';
 
 export default function MandalVisitorsPage() {
   const { session, selectedMandal } = useAuth();
@@ -126,27 +127,31 @@ export default function MandalVisitorsPage() {
           </button>
         </form>
 
-        {/* Mobile Cards */}
-        <div className="space-y-3 md:hidden lg:col-span-2">
+        {/* Compact Mobile List */}
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden lg:col-span-2">
           {visitors.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            <div className="p-6 text-center text-sm text-slate-500">
               No visitor records yet.
             </div>
           ) : (
-            visitors.map((v) => (
-              <div key={v.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900">{v.sabhaTitle}</p>
-                    <p className="text-xs text-slate-500">{v.sabhaDate}</p>
+            <div className="divide-y divide-stone-100">
+              {visitors.map((v) => (
+                <div key={v.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <InitialsAvatar name={v.sabhaTitle} tone="amber" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{v.sabhaTitle}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {v.sabhaDate}{v.notes ? ` · ${v.notes}` : ''}
+                      </p>
+                    </div>
                   </div>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                    {v.visitorCount} visitors
+                  <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                    {v.visitorCount}
                   </span>
                 </div>
-                {v.notes && <p className="mt-2 text-xs text-slate-600">{v.notes}</p>}
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
 

@@ -10,6 +10,7 @@ import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, useCachedQuery } from '@/lib/queryCache';
 import { useAuth } from '@/context/AuthContext';
 import { CalendarPlus } from 'lucide-react';
+import { InitialsAvatar } from '@/components/ui/MobileSearchFilterBar';
 
 function SabhasContent() {
   const { session, me, selectedMandal } = useAuth();
@@ -21,6 +22,7 @@ function SabhasContent() {
     title: 'Weekly Satsang Sabha',
     sabhaDate: new Date().toISOString().slice(0, 10),
     startTime: '17:00',
+    endTime: '19:00',
   });
 
   const userScope = me?.user.id && selectedMandal?.mandalId
@@ -51,10 +53,14 @@ function SabhasContent() {
   const items = data?.items ?? [];
 
   useEffect(() => {
-    if (data?.settings?.sabhaStartTime) {
-      setForm((f) => ({ ...f, startTime: data.settings.sabhaStartTime }));
+    if (data?.settings?.sabhaStartTime || data?.settings?.sabhaEndTime) {
+      setForm((f) => ({
+        ...f,
+        startTime: data.settings.sabhaStartTime ?? f.startTime,
+        endTime: data.settings.sabhaEndTime ?? f.endTime,
+      }));
     }
-  }, [data?.settings?.sabhaStartTime]);
+  }, [data?.settings?.sabhaStartTime, data?.settings?.sabhaEndTime]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -113,74 +119,80 @@ function SabhasContent() {
         </div>
       )}
 
-      <div className="space-y-3 md:hidden">
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-slate-500">
             Loading Sabha events...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-slate-500">
             No Sabha events scheduled yet.
           </div>
         ) : (
-          items.map((ev) => (
-            <div key={ev.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-900">{ev.title}</p>
-                  <p className="text-xs text-slate-600">
-                    {ev.sabhaDate} · {ev.startTime} ({ev.timezone})
-                  </p>
+          <div className="divide-y divide-stone-100">
+            {items.map((ev) => (
+              <div key={ev.id} className="space-y-2.5 px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <InitialsAvatar
+                      name={ev.title}
+                      tone={ev.status === 'OPEN' ? 'amber' : ev.status === 'COMPLETED' ? 'emerald' : 'default'}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{ev.title}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {ev.sabhaDate} · {ev.startTime}{ev.endTime ? `–${ev.endTime}` : ''} · Visitors: {ev.visitorCount}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        P: {ev.presentCount} · A: {ev.absentCount} · Pend: {ev.pendingCount}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge status={ev.status} />
                 </div>
-                <StatusBadge status={ev.status} />
-              </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
-                <span>
-                  P: {ev.presentCount} · A: {ev.absentCount} · Pending: {ev.pendingCount}
-                </span>
-                <span className="font-medium text-slate-800">Visitors: {ev.visitorCount}</span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {ev.status === 'SCHEDULED' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleStatus(ev.id, 'OPEN')}
-                    className="min-h-[36px] rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
-                  >
-                    Open
-                  </button>
-                )}
-                {(ev.status === 'OPEN' || ev.status === 'COMPLETED') && (
-                  <Link
-                    href={`/mandal/attendance?sabhaId=${ev.id}`}
-                    className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
-                  >
-                    Attendance
-                  </Link>
-                )}
-                {ev.status === 'OPEN' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleStatus(ev.id, 'COMPLETED')}
-                    className="min-h-[36px] rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700"
-                  >
-                    Complete
-                  </button>
-                )}
-                {(ev.status === 'SCHEDULED' || ev.status === 'OPEN') && (
-                  <button
-                    type="button"
-                    onClick={() => void handleStatus(ev.id, 'CANCELLED')}
-                    className="min-h-[36px] rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700"
-                  >
-                    Cancel
-                  </button>
+                {(ev.status === 'SCHEDULED' || ev.status === 'OPEN' || ev.status === 'COMPLETED') && (
+                  <div className="flex flex-wrap gap-1.5 pl-[52px]">
+                    {ev.status === 'SCHEDULED' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleStatus(ev.id, 'OPEN')}
+                        className="min-h-[32px] rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white"
+                      >
+                        Open
+                      </button>
+                    )}
+                    {(ev.status === 'OPEN' || ev.status === 'COMPLETED') && (
+                      <Link
+                        href={`/mandal/attendance?sabhaId=${ev.id}`}
+                        className="inline-flex min-h-[32px] items-center rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700"
+                      >
+                        Attendance
+                      </Link>
+                    )}
+                    {ev.status === 'OPEN' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleStatus(ev.id, 'COMPLETED')}
+                        className="min-h-[32px] rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
+                      >
+                        Complete
+                      </button>
+                    )}
+                    {(ev.status === 'SCHEDULED' || ev.status === 'OPEN') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleStatus(ev.id, 'CANCELLED')}
+                        className="min-h-[32px] rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
@@ -214,7 +226,7 @@ function SabhasContent() {
                 <tr key={ev.id}>
                   <td className="px-4 py-3 font-semibold text-slate-900">{ev.title}</td>
                   <td className="px-4 py-3 text-xs text-slate-600">
-                    {ev.sabhaDate} · {ev.startTime} ({ev.timezone})
+                    {ev.sabhaDate} · {ev.startTime}{ev.endTime ? `–${ev.endTime}` : ''} ({ev.timezone})
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-700">
                     P: {ev.presentCount} · A: {ev.absentCount} · Pending: {ev.pendingCount}
@@ -277,7 +289,7 @@ function SabhasContent() {
             onSubmit={handleCreate}
             className="animate-scale-in max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
           >
-            <h2 className="text-base font-bold text-slate-900">Create Weekly Sabha</h2>
+            <h2 className="text-base font-bold text-slate-900">Create Sabha</h2>
             <div>
               <label className="block text-xs font-medium text-slate-700">Title *</label>
               <input
@@ -288,7 +300,7 @@ function SabhasContent() {
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700">Date *</label>
                 <input
@@ -308,6 +320,18 @@ function SabhasContent() {
                   required
                   value={form.startTime}
                   onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  End Time (IST) *
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={form.endTime}
+                  onChange={(e) => setForm({ ...form, endTime: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>

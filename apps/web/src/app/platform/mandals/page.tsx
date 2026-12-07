@@ -10,6 +10,7 @@ import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useAuth } from '@/context/AuthContext';
 import { Plus } from 'lucide-react';
+import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -182,45 +183,51 @@ function MandalsContent() {
         </button>
       }
     >
-      {/* Filters */}
-      <div className="sticky -top-4 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-4 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-3.5">
-        <input
-          type="search"
-          placeholder="Search mandal..."
-          value={search}
-          onChange={(e) => {
-            setPage(1);
-            setSearch(e.target.value);
-          }}
-          className="rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        />
-        <input
-          type="search"
-          placeholder="City or state..."
-          value={locationFilter}
-          onChange={(e) => {
-            setPage(1);
-            setLocationFilter(e.target.value);
-          }}
-          className="rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setPage(1);
-            setStatusFilter(e.target.value as MandalStatus | '');
-          }}
-          className="rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        >
-          <option value="">All Statuses</option>
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="SUSPENDED">SUSPENDED</option>
-          <option value="ARCHIVED">ARCHIVED</option>
-        </select>
-        <div className="flex items-center justify-end text-xs font-medium text-stone-500">
-          {total} Mandal(s)
-        </div>
-      </div>
+      {/* Compact Search + Filters */}
+      <MobileSearchFilterBar
+        search={search}
+        onSearchChange={(val) => {
+          setPage(1);
+          setSearch(val);
+        }}
+        searchPlaceholder="Search mandal..."
+        activeFilterCount={(locationFilter ? 1 : 0) + (statusFilter ? 1 : 0)}
+        onClearFilters={() => {
+          setPage(1);
+          setLocationFilter('');
+          setStatusFilter('');
+        }}
+        filters={
+          <>
+            <input
+              type="search"
+              placeholder="City or state..."
+              value={locationFilter}
+              onChange={(e) => {
+                setPage(1);
+                setLocationFilter(e.target.value);
+              }}
+              className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-44"
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(1);
+                setStatusFilter(e.target.value as MandalStatus | '');
+              }}
+              className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-36"
+            >
+              <option value="">All Statuses</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="SUSPENDED">SUSPENDED</option>
+              <option value="ARCHIVED">ARCHIVED</option>
+            </select>
+            <span className="hidden text-xs font-medium text-stone-500 sm:inline">
+              {total} Mandal(s)
+            </span>
+          </>
+        }
+      />
 
       {error && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -228,84 +235,77 @@ function MandalsContent() {
         </div>
       )}
 
-      {/* Mobile Cards */}
-      <div className="space-y-3 md:hidden">
+      {/* Compact Mobile List */}
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-slate-500">
             Loading Mandals...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-slate-500">
             No Mandals match the current filters.
           </div>
         ) : (
-          items.map((m) => (
-            <div
-              key={m.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/platform/mandals/${m.id}`}
-                    className="block truncate font-semibold text-slate-900 hover:underline"
-                  >
-                    {m.name}
-                  </Link>
-                  <p className="truncate text-xs text-stone-500">
-                    {m.city}, {m.state}
-                  </p>
-                </div>
-                <StatusBadge status={m.status} />
-              </div>
-
-              <div className="mt-2 text-xs">
-                {m.nirikshak ? (
-                  <p className="truncate text-stone-700">
-                    Nirikshak: <span className="font-medium text-[#231F20]">{m.nirikshak.fullName}</span>
-                  </p>
-                ) : (
-                  <span className="text-[#D97706]">Nirikshak: Unassigned</span>
-                )}
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="divide-y divide-stone-100">
+            {items.map((m) => (
+              <div key={m.id} className="space-y-2.5 px-4 py-3">
                 <Link
                   href={`/platform/mandals/${m.id}`}
-                  className="inline-flex min-h-[36px] items-center rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="flex items-center justify-between gap-3"
                 >
-                  View
+                  <div className="flex min-w-0 items-center gap-3">
+                    <InitialsAvatar
+                      name={m.name}
+                      tone={m.status === 'ACTIVE' ? 'emerald' : m.status === 'SUSPENDED' ? 'amber' : 'default'}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{m.name}</p>
+                      <p className="truncate text-xs text-stone-500">
+                        {m.city}, {m.state} · {m.nirikshak ? m.nirikshak.fullName : 'Unassigned'}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge status={m.status} />
                 </Link>
-                {m.status !== 'ACTIVE' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleActivate(m.id)}
-                    className="min-h-[36px] rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+
+                <div className="flex flex-wrap items-center gap-1.5 pl-[52px]">
+                  <Link
+                    href={`/platform/mandals/${m.id}`}
+                    className="inline-flex min-h-[32px] items-center rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    Activate
-                  </button>
-                )}
-                {m.status === 'ACTIVE' && (
-                  <button
-                    type="button"
-                    onClick={() => setLifecycleTarget({ mandal: m, action: 'SUSPENDED' })}
-                    className="min-h-[36px] rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
-                  >
-                    Suspend
-                  </button>
-                )}
-                {m.status !== 'ARCHIVED' && (
-                  <button
-                    type="button"
-                    onClick={() => setLifecycleTarget({ mandal: m, action: 'ARCHIVED' })}
-                    className="min-h-[36px] rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
-                  >
-                    Archive
-                  </button>
-                )}
+                    View
+                  </Link>
+                  {m.status !== 'ACTIVE' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleActivate(m.id)}
+                      className="min-h-[32px] rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                    >
+                      Activate
+                    </button>
+                  )}
+                  {m.status === 'ACTIVE' && (
+                    <button
+                      type="button"
+                      onClick={() => setLifecycleTarget({ mandal: m, action: 'SUSPENDED' })}
+                      className="min-h-[32px] rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                    >
+                      Suspend
+                    </button>
+                  )}
+                  {m.status !== 'ARCHIVED' && (
+                    <button
+                      type="button"
+                      onClick={() => setLifecycleTarget({ mandal: m, action: 'ARCHIVED' })}
+                      className="min-h-[32px] rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    >
+                      Archive
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
@@ -442,7 +442,7 @@ function MandalsContent() {
                 <p className="text-xs font-semibold uppercase text-amber-700">
                   Step {step} of 4
                 </p>
-                <h2 className="text-lg font-bold text-slate-900">Create New Mandal</h2>
+                <h2 className="text-lg font-bold text-slate-900">Create Mandal</h2>
               </div>
               <button
                 type="button"

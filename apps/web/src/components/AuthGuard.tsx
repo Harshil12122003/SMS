@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { MandalRole, PlatformRole } from '@baps-sabha/shared';
+import { SignatureSplashScreen } from '@/components/ui/SignatureSplashScreen';
 import { useAuth } from '@/context/AuthContext';
 
 interface AuthGuardProps {
@@ -54,11 +55,7 @@ export function AuthGuard({
   }, [loading, me, requiredMandalRoles, requiredPlatformRole, router, selectedMandal, session]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm font-medium text-slate-600">Verifying session...</p>
-      </div>
-    );
+    return <SignatureSplashScreen subtitle="Verifying your session..." />;
   }
 
   if (!session || !me) {

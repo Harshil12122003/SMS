@@ -6,34 +6,14 @@ import type { MandalReportsData } from '@baps-sabha/shared';
 import { MandalLayout } from '@/components/mandal/MandalLayout';
 import { StatusBadge } from '@/components/platform/StatusBadge';
 import { KpiGridSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
-import { Award, Calendar, Clock, Download, Timer, Users } from 'lucide-react';
+import { Award, Calendar, Download, FileSpreadsheet, Users } from 'lucide-react';
+import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 import { apiFetch } from '@/lib/apiClient';
 import { useCachedQuery } from '@/lib/queryCache';
 import { useAuth } from '@/context/AuthContext';
 
 type ReportTab = 'MEMBERS' | 'SABHAS' | 'KARYAKARS';
-type PunctualityFilter = 'ALL' | 'ON_TIME' | 'LATE' | 'WARNINGS';
-
-function formatIstTime(iso: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-}
-
-function formatDuration(mins: number | null): string {
-  if (mins === null) return '—';
-  if (mins < 1) return '< 1 min';
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
-}
+type ReportFilter = 'ALL' | 'WARNINGS';
 
 export default function MandalReportsPage() {
   const { session, me, selectedMandal } = useAuth();
@@ -41,7 +21,7 @@ export default function MandalReportsPage() {
   const [search, setSearch] = useState('');
   const [karyakarFilter, setKaryakarFilter] = useState('');
   const [sabhaFilter, setSabhaFilter] = useState('');
-  const [punctualityFilter, setPunctualityFilter] = useState<PunctualityFilter>('ALL');
+  const [reportFilter, setReportFilter] = useState<ReportFilter>('ALL');
 
   const { data, loading } = useCachedQuery<MandalReportsData>(
     me?.user.id && selectedMandal?.mandalId
@@ -66,29 +46,15 @@ export default function MandalReportsPage() {
         if (!matchName && !matchKar) return false;
       }
       if (karyakarFilter && m.karyakarName !== karyakarFilter) return false;
-      if (sabhaFilter) {
-        if (punctualityFilter === 'ON_TIME') {
-          if (!m.onTimeSabhaIds.includes(sabhaFilter)) return false;
-        } else if (punctualityFilter === 'LATE') {
-          if (!m.attendedSabhaIds.includes(sabhaFilter) || m.onTimeSabhaIds.includes(sabhaFilter)) {
-            return false;
-          }
-        } else if (!m.attendedSabhaIds.includes(sabhaFilter)) {
-          return false;
-        }
-      } else {
-        if (punctualityFilter === 'ON_TIME' && m.onTimeCount === 0) return false;
-        if (punctualityFilter === 'LATE' && m.lateCount === 0) return false;
-        if (punctualityFilter === 'WARNINGS' && m.consecutiveAbsences < 2) return false;
+      if (sabhaFilter && !m.attendedSabhaIds.includes(sabhaFilter)) {
+        return false;
+      }
+      if (reportFilter === 'WARNINGS' && m.consecutiveAbsences < 2) {
+        return false;
       }
       return true;
     });
-  }, [data, karyakarFilter, punctualityFilter, sabhaFilter, search]);
-
-  const totalOnTimeArrivals = useMemo(
-    () => (data ? data.memberStats.reduce((sum, m) => sum + m.onTimeCount, 0) : 0),
-    [data]
-  );
+  }, [data, karyakarFilter, reportFilter, sabhaFilter, search]);
 
   function handleExportCsv() {
     if (!data) return;
@@ -100,9 +66,6 @@ export default function MandalReportsPage() {
         'Sabhas Attended',
         'Eligible Sabhas',
         'Attendance %',
-        'On-Time Count',
-        'Late Count',
-        'Punctuality %',
         'Absence Streak',
         'Status',
       ].join(','),
@@ -114,9 +77,6 @@ export default function MandalReportsPage() {
           m.presentCount,
           m.eligibleCount,
           `${m.attendancePercentage}%`,
-          m.onTimeCount,
-          m.lateCount,
-          `${m.punctualityPercentage}%`,
           m.consecutiveAbsences,
           m.status,
         ].join(',')
@@ -140,7 +100,7 @@ export default function MandalReportsPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#231F20] transition-colors hover:border-[#E69B24] hover:bg-[#FFF8EE]"
+            className="hidden min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#231F20] transition-colors hover:border-[#E69B24] hover:bg-[#FFF8EE] sm:inline-flex"
           >
             <Download className="h-3.5 w-3.5 text-[#D97706]" />
             Export CSV
@@ -155,52 +115,69 @@ export default function MandalReportsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Sticky Filter Bar */}
-          <div className="sticky -top-4 z-10 -mx-4 grid grid-cols-2 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-2 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-4 lg:grid-cols-4">
-            <input
-              type="search"
-              placeholder="Search Haribhakt or Karyakar..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="col-span-2 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none sm:col-span-1"
-            />
-            <select
-              value={karyakarFilter}
-              onChange={(e) => setKaryakarFilter(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-            >
-              <option value="">All Sampark Karyakars</option>
-              {data.teamRankings.map((k) => (
-                <option key={k.karyakarId} value={k.karyakarName}>
-                  {k.karyakarName}
-                </option>
-              ))}
-            </select>
-            <select
-              value={sabhaFilter}
-              onChange={(e) => setSabhaFilter(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-            >
-              <option value="">All Completed Sabhas</option>
-              {data.sabhaBreakdown
-                .filter((s) => s.status === 'COMPLETED')
-                .map((s) => (
-                  <option key={s.sabhaEventId} value={s.sabhaEventId}>
-                    {s.sabhaDate} — {s.title}
-                  </option>
-                ))}
-            </select>
-            <select
-              value={punctualityFilter}
-              onChange={(e) => setPunctualityFilter(e.target.value as PunctualityFilter)}
-              className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-            >
-              <option value="ALL">All Ranks &amp; Attendance</option>
-              <option value="ON_TIME">On-Time Arrivals</option>
-              <option value="LATE">Late Arrivals</option>
-              <option value="WARNINGS">Absence Warnings (2+)</option>
-            </select>
-          </div>
+          {/* Compact Search + Filter Bar */}
+          <MobileSearchFilterBar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search Haribhakt or Karyakar..."
+            activeFilterCount={
+              (karyakarFilter ? 1 : 0) + (sabhaFilter ? 1 : 0) + (reportFilter !== 'ALL' ? 1 : 0)
+            }
+            onClearFilters={() => {
+              setKaryakarFilter('');
+              setSabhaFilter('');
+              setReportFilter('ALL');
+            }}
+            trailingAction={
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                aria-label="Download Excel CSV"
+                title="Download Excel (CSV)"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 active:scale-95"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+              </button>
+            }
+            filters={
+              <>
+                <select
+                  value={karyakarFilter}
+                  onChange={(e) => setKaryakarFilter(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-44"
+                >
+                  <option value="">All Karyakars</option>
+                  {data.teamRankings.map((k) => (
+                    <option key={k.karyakarId} value={k.karyakarName}>
+                      {k.karyakarName}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sabhaFilter}
+                  onChange={(e) => setSabhaFilter(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-48"
+                >
+                  <option value="">All Completed Sabhas</option>
+                  {data.sabhaBreakdown
+                    .filter((s) => s.status === 'COMPLETED')
+                    .map((s) => (
+                      <option key={s.sabhaEventId} value={s.sabhaEventId}>
+                        {s.sabhaDate} — {s.title}
+                      </option>
+                    ))}
+                </select>
+                <select
+                  value={reportFilter}
+                  onChange={(e) => setReportFilter(e.target.value as ReportFilter)}
+                  className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-44"
+                >
+                  <option value="ALL">All Haribhakto</option>
+                  <option value="WARNINGS">Absence Warnings (2+)</option>
+                </select>
+              </>
+            }
+          />
 
           {/* KPI Summary */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
@@ -217,8 +194,8 @@ export default function MandalReportsPage() {
               </p>
             </div>
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <p className="text-xs text-emerald-800">On-Time Arrivals</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-900">{totalOnTimeArrivals}</p>
+              <p className="text-xs text-emerald-800">Active Haribhakto</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-900">{data.activeMembers}</p>
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
               <p className="text-xs text-amber-800">Absence Warnings (2+)</p>
@@ -229,7 +206,7 @@ export default function MandalReportsPage() {
           </div>
 
           <p className="text-xs text-stone-500">
-            Attendance Rank prioritizes Haribhakto marked <strong>PRESENT on or before Sabha start time (IST)</strong>, followed by overall attendance % and total Sabhas attended.
+            Attendance Rank is ordered by overall <strong>Attendance %</strong>, total Sabhas attended, and lowest absence streak.
           </p>
 
           {/* Report View Tabs */}
@@ -237,8 +214,8 @@ export default function MandalReportsPage() {
             {(
               [
                 { id: 'MEMBERS', label: `Haribhakt Rank (${filteredMembers.length})`, icon: Award },
-                { id: 'SABHAS', label: `All Sabhas & Duration (${data.sabhaBreakdown.length})`, icon: Calendar },
-                { id: 'KARYAKARS', label: `Karyakar Marking (${data.teamRankings.length})`, icon: Users },
+                { id: 'SABHAS', label: `Sabha Breakdown (${data.sabhaBreakdown.length})`, icon: Calendar },
+                { id: 'KARYAKARS', label: `Karyakar Teams (${data.teamRankings.length})`, icon: Users },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -264,65 +241,44 @@ export default function MandalReportsPage() {
           {/* TAB 1: Ranked Haribhakto */}
           {activeTab === 'MEMBERS' && (
             <>
-              {/* Mobile Cards */}
-              <div className="space-y-3 md:hidden">
+              {/* Compact Mobile List */}
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
                 {filteredMembers.length === 0 ? (
-                  <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500">
+                  <div className="p-6 text-center text-sm text-stone-500">
                     No Haribhakto match the selected filters.
                   </div>
                 ) : (
-                  filteredMembers.map((m) => (
-                    <div
-                      key={m.memberId}
-                      className="rounded-2xl border border-stone-200 bg-white p-4"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex rounded-md bg-[#FFF8EE] px-2 py-0.5 text-xs font-bold text-[#B45309]">
-                              #{m.rank}
-                            </span>
-                            <Link
-                              href={`/mandal/members/${m.memberId}`}
-                              className="truncate font-semibold text-[#231F20] hover:underline"
-                            >
+                  <div className="divide-y divide-stone-100">
+                    {filteredMembers.map((m) => (
+                      <Link
+                        key={m.memberId}
+                        href={`/mandal/members/${m.memberId}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#FFFDF9]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <InitialsAvatar
+                            name={m.fullName}
+                            tone={m.consecutiveAbsences >= 3 ? 'red' : m.consecutiveAbsences >= 2 ? 'amber' : 'default'}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#231F20]">
+                              <span className="mr-1.5 text-xs font-bold text-[#B45309]">#{m.rank}</span>
                               {m.fullName}
-                            </Link>
+                            </p>
+                            <p className="truncate text-xs text-stone-500">
+                              {m.karyakarName ?? 'Unassigned'} · {m.presentCount}/{m.eligibleCount} Sabhas
+                            </p>
                           </div>
-                          <p className="mt-0.5 truncate text-xs text-stone-500">
-                            Karyakar: {m.karyakarName ?? 'Unassigned'}
-                          </p>
                         </div>
-                        <StatusBadge status={m.status} />
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#FFFDF9] p-2.5 text-center text-xs">
-                        <div>
-                          <p className="text-[11px] text-stone-500">Attended</p>
-                          <p className="font-bold text-[#231F20]">
-                            {m.presentCount} / {m.eligibleCount}
-                          </p>
-                          <p className="text-[11px] font-semibold text-[#D97706]">
-                            {m.attendancePercentage}%
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-stone-500">On-Time</p>
-                          <p className="font-bold text-emerald-700">{m.onTimeCount}</p>
-                          <p className="text-[11px] text-emerald-700">
-                            {m.punctualityPercentage}%
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-stone-500">Late</p>
-                          <p className="font-bold text-amber-700">{m.lateCount}</p>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold text-emerald-700">{m.attendancePercentage}%</p>
                           <p className="text-[11px] text-stone-500">
-                            {formatIstTime(m.lastMarkedAt)}
+                            {m.consecutiveAbsences >= 2 ? `Streak ${m.consecutiveAbsences}` : m.status}
                           </p>
                         </div>
-                      </div>
-                    </div>
-                  ))
+                      </Link>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -336,16 +292,14 @@ export default function MandalReportsPage() {
                       <th className="px-4 py-3">Sampark Karyakar</th>
                       <th className="px-4 py-3">Sabhas Attended</th>
                       <th className="px-4 py-3">Attendance %</th>
-                      <th className="px-4 py-3">On-Time</th>
-                      <th className="px-4 py-3">Late</th>
-                      <th className="px-4 py-3">Last Marked (IST)</th>
+                      <th className="px-4 py-3">Absence Streak</th>
                       <th className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
                     {filteredMembers.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-stone-500">
+                        <td colSpan={7} className="px-4 py-8 text-center text-stone-500">
                           No Haribhakto match the selected filters.
                         </td>
                       </tr>
@@ -367,12 +321,8 @@ export default function MandalReportsPage() {
                           <td className="px-4 py-2.5 font-bold text-[#231F20]">
                             {m.attendancePercentage}%
                           </td>
-                          <td className="px-4 py-2.5 font-semibold text-emerald-700">
-                            {m.onTimeCount} ({m.punctualityPercentage}%)
-                          </td>
-                          <td className="px-4 py-2.5 text-amber-700">{m.lateCount}</td>
-                          <td className="px-4 py-2.5 text-stone-500">
-                            {formatIstTime(m.lastMarkedAt)}
+                          <td className={`px-4 py-2.5 font-semibold ${m.consecutiveAbsences >= 2 ? 'text-amber-700' : 'text-stone-600'}`}>
+                            {m.consecutiveAbsences}
                           </td>
                           <td className="px-4 py-2.5">
                             <StatusBadge status={m.status} />
@@ -386,48 +336,37 @@ export default function MandalReportsPage() {
             </>
           )}
 
-          {/* TAB 2: All Sabhas % & Marking Time Duration */}
+          {/* TAB 2: All Sabhas Breakdown */}
           {activeTab === 'SABHAS' && (
             <>
-              <div className="space-y-3 md:hidden">
-                {data.sabhaBreakdown.map((s) => (
-                  <div key={s.sabhaEventId} className="rounded-2xl border border-stone-200 bg-white p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-[#231F20]">{s.title}</p>
-                        <p className="text-xs text-stone-500">
-                          {s.sabhaDate} · Start {s.startTime} IST
-                        </p>
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
+                <div className="divide-y divide-stone-100">
+                  {data.sabhaBreakdown.map((s) => (
+                    <div key={s.sabhaEventId} className="flex items-center justify-between gap-3 px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <InitialsAvatar
+                          name={s.title}
+                          tone={s.status === 'OPEN' ? 'amber' : s.status === 'COMPLETED' ? 'emerald' : 'default'}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#231F20]">{s.title}</p>
+                          <p className="truncate text-xs text-stone-500">
+                            {s.sabhaDate} · {s.startTime} · Visitors: {s.visitorCount}
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            P: {s.presentCount} · A: {s.absentCount} · Pend: {s.pendingCount}
+                          </p>
+                        </div>
                       </div>
-                      <StatusBadge status={s.status} />
-                    </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#FFFDF9] p-2.5 text-center text-xs">
-                      <div>
-                        <p className="text-[11px] text-stone-500">Attendance</p>
-                        <p className="font-bold text-[#231F20]">{s.attendancePercentage}%</p>
-                        <p className="text-[11px] text-stone-500">
-                          P:{s.presentCount} A:{s.absentCount}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-stone-500">On-Time / Late</p>
-                        <p className="font-bold text-emerald-700">
-                          {s.onTimeCount} / {s.lateCount}
-                        </p>
-                        <p className="text-[11px] text-stone-500">Visitors: {s.visitorCount}</p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-stone-500">Duration</p>
-                        <p className="font-bold text-[#B45309]">
-                          {formatDuration(s.markingDurationMinutes)}
-                        </p>
-                        <p className="text-[11px] text-stone-500">
-                          {formatIstTime(s.firstMarkedAt)}
-                        </p>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold text-emerald-700">{s.attendancePercentage}%</p>
+                        <div className="mt-0.5">
+                          <StatusBadge status={s.status} />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
               <div className="hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white md:block">
@@ -437,9 +376,7 @@ export default function MandalReportsPage() {
                       <th className="px-4 py-3">Sabha</th>
                       <th className="px-4 py-3">Date &amp; Start (IST)</th>
                       <th className="px-4 py-3">Attendance %</th>
-                      <th className="px-4 py-3">On-Time / Late</th>
-                      <th className="px-4 py-3">First → Last Marked (IST)</th>
-                      <th className="px-4 py-3">Marking Duration</th>
+                      <th className="px-4 py-3">Present / Absent / Pending</th>
                       <th className="px-4 py-3">Visitors</th>
                       <th className="px-4 py-3">Status</th>
                     </tr>
@@ -454,18 +391,8 @@ export default function MandalReportsPage() {
                         <td className="px-4 py-2.5 font-bold text-[#231F20]">
                           {s.attendancePercentage}% ({s.presentCount}/{s.totalEligible})
                         </td>
-                        <td className="px-4 py-2.5">
-                          <span className="font-semibold text-emerald-700">{s.onTimeCount}</span> /{' '}
-                          <span className="text-amber-700">{s.lateCount}</span>
-                        </td>
                         <td className="px-4 py-2.5 text-stone-600">
-                          {formatIstTime(s.firstMarkedAt)} → {formatIstTime(s.lastMarkedAt)}
-                        </td>
-                        <td className="px-4 py-2.5 font-semibold text-[#B45309]">
-                          <span className="inline-flex items-center gap-1">
-                            <Timer className="h-3.5 w-3.5" />
-                            {formatDuration(s.markingDurationMinutes)}
-                          </span>
+                          {s.presentCount} / {s.absentCount} / {s.pendingCount}
                         </td>
                         <td className="px-4 py-2.5 font-medium text-[#231F20]">{s.visitorCount}</td>
                         <td className="px-4 py-2.5">
@@ -479,42 +406,35 @@ export default function MandalReportsPage() {
             </>
           )}
 
-          {/* TAB 3: Sampark Karyakar Marking Activity */}
+          {/* TAB 3: Sampark Karyakar Teams */}
           {activeTab === 'KARYAKARS' && (
             <>
-              <div className="space-y-3 md:hidden">
-                {data.teamRankings.map((t) => (
-                  <div key={t.karyakarId} className="rounded-2xl border border-stone-200 bg-white p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="mr-2 rounded-md bg-[#FFF8EE] px-2 py-0.5 text-xs font-bold text-[#B45309]">
-                          #{t.rank}
-                        </span>
-                        <Link
-                          href={`/mandal/karyakars/${t.karyakarId}`}
-                          className="font-semibold text-[#231F20] hover:underline"
-                        >
-                          {t.karyakarName}
-                        </Link>
-                        <p className="mt-1 text-xs text-stone-500">
-                          {t.memberCount} Haribhakto · {t.presentMemberEvents}/{t.eligibleMemberEvents} attended
-                        </p>
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white md:hidden">
+                <div className="divide-y divide-stone-100">
+                  {data.teamRankings.map((t) => (
+                    <Link
+                      key={t.karyakarId}
+                      href={`/mandal/karyakars/${t.karyakarId}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#FFFDF9]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <InitialsAvatar name={t.karyakarName} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#231F20]">
+                            <span className="mr-1.5 text-xs font-bold text-[#B45309]">#{t.rank}</span>
+                            {t.karyakarName}
+                          </p>
+                          <p className="truncate text-xs text-stone-500">
+                            {t.memberCount} Haribhakto · {t.presentMemberEvents}/{t.eligibleMemberEvents} attended
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-base font-bold text-[#231F20]">
+                      <span className="shrink-0 text-sm font-bold text-emerald-700">
                         {t.attendancePercentage}%
                       </span>
-                    </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-stone-100 pt-2 text-xs text-stone-600">
-                      <span className="text-emerald-700">
-                        On-Time: {t.onTimeCount} ({t.punctualityPercentage}%)
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-stone-400" />
-                        {formatIstTime(t.lastMarkedAt)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                    </Link>
+                  ))}
+                </div>
               </div>
 
               <div className="hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white md:block">
@@ -525,9 +445,7 @@ export default function MandalReportsPage() {
                       <th className="px-4 py-3">Sampark Karyakar</th>
                       <th className="px-4 py-3">Members</th>
                       <th className="px-4 py-3">Attendance %</th>
-                      <th className="px-4 py-3">On-Time Arrivals</th>
-                      <th className="px-4 py-3">Last Marked (IST)</th>
-                      <th className="px-4 py-3">Marking Span</th>
+                      <th className="px-4 py-3">Attended / Eligible</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
@@ -541,14 +459,10 @@ export default function MandalReportsPage() {
                         </td>
                         <td className="px-4 py-2.5">{t.memberCount}</td>
                         <td className="px-4 py-2.5 font-bold text-[#231F20]">
-                          {t.attendancePercentage}% ({t.presentMemberEvents}/{t.eligibleMemberEvents})
+                          {t.attendancePercentage}%
                         </td>
-                        <td className="px-4 py-2.5 font-semibold text-emerald-700">
-                          {t.onTimeCount} ({t.punctualityPercentage}%)
-                        </td>
-                        <td className="px-4 py-2.5 text-stone-600">{formatIstTime(t.lastMarkedAt)}</td>
                         <td className="px-4 py-2.5 text-stone-600">
-                          {formatDuration(t.markingDurationMinutes)}
+                          {t.presentMemberEvents} / {t.eligibleMemberEvents}
                         </td>
                       </tr>
                     ))}

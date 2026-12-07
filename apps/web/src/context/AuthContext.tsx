@@ -14,6 +14,43 @@ import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { clearAllQueryCache } from '@/lib/queryCache';
 
 const SELECTED_MANDAL_STORAGE_KEY = 'baps_sabha_selected_mandal_id';
+const AUTH_SNAPSHOT_STORAGE_KEY = 'baps_sabha_auth_snapshot_v1';
+const AUTH_SNAPSHOT_TTL_MS = 10 * 60_000;
+
+interface AuthSnapshot {
+  userId: string;
+  me: MeResponse;
+  selectedMandal: MandalMembershipSummary | null;
+  mandalPermissions: Permission[];
+  savedAt: number;
+}
+
+function readAuthSnapshot(userId: string): AuthSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_SNAPSHOT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSnapshot;
+    if (
+      parsed.userId !== userId ||
+      Date.now() - parsed.savedAt > AUTH_SNAPSHOT_TTL_MS
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeAuthSnapshot(snapshot: AuthSnapshot): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(AUTH_SNAPSHOT_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 interface AuthContextValue {
   loading: boolean;
@@ -46,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMandalPermissions([]);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(SELECTED_MANDAL_STORAGE_KEY);
+      window.sessionStorage.removeItem(AUTH_SNAPSHOT_STORAGE_KEY);
     }
   }, []);
 
@@ -90,13 +128,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             : null;
         const candidateMandalId = storedMandalId ?? meData.defaultMandalId;
 
+        let nextSelectedMandal: MandalMembershipSummary | null = null;
+        let nextPermissions: Permission[] = [];
+
         if (
           meData.defaultMandal &&
           meData.defaultMandalPermissions &&
           candidateMandalId === meData.defaultMandal.mandalId
         ) {
-          setSelectedMandal(meData.defaultMandal);
-          setMandalPermissions(meData.defaultMandalPermissions);
+          nextSelectedMandal = meData.defaultMandal;
+          nextPermissions = meData.defaultMandalPermissions;
+          setSelectedMandal(nextSelectedMandal);
+          setMandalPermissions(nextPermissions);
           if (typeof window !== 'undefined') {
             window.localStorage.setItem(
               SELECTED_MANDAL_STORAGE_KEY,
@@ -105,7 +148,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (candidateMandalId) {
           try {
-            await selectMandalWithToken(candidateMandalId, targetSession.access_token);
+            const res = await selectMandalWithToken(candidateMandalId, targetSession.access_token);
+            nextSelectedMandal = res.mandal;
+            nextPermissions = res.permissions;
           } catch {
             setSelectedMandal(null);
             setMandalPermissions([]);
@@ -114,6 +159,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         }
+
+        writeAuthSnapshot({
+          userId: targetSession.user.id,
+          me: meData,
+          selectedMandal: nextSelectedMandal,
+          mandalPermissions: nextPermissions,
+          savedAt: Date.now(),
+        });
 
         return meData;
       } catch (err) {
@@ -145,6 +198,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sessionRef.current = data.session;
       setSession(data.session);
       if (data.session) {
+        const snapshot = readAuthSnapshot(data.session.user.id);
+        if (snapshot) {
+          setMe(snapshot.me);
+          setSelectedMandal(snapshot.selectedMandal);
+          setMandalPermissions(snapshot.mandalPermissions);
+          setLoading(false);
+          void refreshMe(data.session);
+          return;
+        }
         await refreshMe(data.session);
       }
       if (mounted) setLoading(false);

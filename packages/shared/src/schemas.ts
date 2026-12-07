@@ -29,6 +29,10 @@ export const UpdateMandalSettingsSchema = z.object({
   sabhaStartTime: z
     .string()
     .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)'),
+  sabhaEndTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)')
+    .optional(),
   timezone: z.literal('Asia/Kolkata').default('Asia/Kolkata'),
 });
 
@@ -47,6 +51,10 @@ export const CreateSabhaEventSchema = z.object({
   startTime: z
     .string()
     .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)'),
+  endTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:MM (24-hour format)')
+    .optional(),
 });
 
 export const UpdateSabhaStatusSchema = z.object({

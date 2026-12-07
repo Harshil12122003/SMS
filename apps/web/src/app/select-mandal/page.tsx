@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { SignatureSplashScreen } from '@/components/ui/SignatureSplashScreen';
 import { ApiRequestError } from '@/lib/apiClient';
 
 export default function SelectMandalPage() {
@@ -18,11 +19,7 @@ export default function SelectMandalPage() {
   }, [loading, me, router, session]);
 
   if (loading || !me) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-600">Loading your Mandals...</p>
-      </div>
-    );
+    return <SignatureSplashScreen subtitle="Loading your Mandals..." />;
   }
 
   const isSuperAdmin = me.platformRoles.includes('SUPER_ADMIN');

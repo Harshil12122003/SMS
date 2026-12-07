@@ -16,6 +16,7 @@ export default function MandalSettingsPage() {
   const [form, setForm] = useState({
     sabhaWeekday: 0,
     sabhaStartTime: '17:00',
+    sabhaEndTime: '19:00',
   });
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function MandalSettingsPage() {
         setForm({
           sabhaWeekday: res.settings.sabhaWeekday,
           sabhaStartTime: res.settings.sabhaStartTime,
+          sabhaEndTime: res.settings.sabhaEndTime ?? '19:00',
         })
       )
       .finally(() => setLoading(false));
@@ -47,6 +49,7 @@ export default function MandalSettingsPage() {
         body: JSON.stringify({
           sabhaWeekday: Number(form.sabhaWeekday),
           sabhaStartTime: form.sabhaStartTime,
+          sabhaEndTime: form.sabhaEndTime,
           timezone: 'Asia/Kolkata',
         }),
       });
@@ -94,24 +97,48 @@ export default function MandalSettingsPage() {
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Sabha Start Time (24-hour)
-            </label>
-            <input
-              type="time"
-              required
-              value={form.sabhaStartTime}
-              onChange={(e) => setForm({ ...form, sabhaStartTime: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Sabha Start Time (24-hour)
+              </label>
+              <input
+                type="time"
+                required
+                value={form.sabhaStartTime}
+                onChange={(e) => setForm({ ...form, sabhaStartTime: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Sabha End Time (24-hour)
+              </label>
+              <input
+                type="time"
+                required
+                value={form.sabhaEndTime}
+                onChange={(e) => setForm({ ...form, sabhaEndTime: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
-          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+          <div className="space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
             <p>
               <strong>Timezone:</strong> Asia/Kolkata (enforced)
             </p>
-            <p className="mt-1">
+            <p>
+              <strong>Auto-Open:</strong> Weekly Sabha is created &amp; opened automatically{' '}
+              <strong>15 minutes before Start Time</strong>.
+            </p>
+            <p>
+              <strong>Auto-Close:</strong> <strong>30 minutes after End Time</strong>, all remaining
+              PENDING members are marked <strong>ABSENT</strong> and the Sabha is{' '}
+              <strong>COMPLETED</strong>. Only the <strong>Mandal Nirikshak</strong> can edit
+              attendance afterwards.
+            </p>
+            <p>
               <strong>Auto-Deactivation Threshold:</strong> 4 consecutive eligible absences
             </p>
           </div>

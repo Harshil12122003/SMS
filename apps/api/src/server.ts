@@ -5,6 +5,7 @@ import { SupabaseAuthRepository } from './services/authService.js';
 import { SupabasePlatformRepository } from './services/platformService.js';
 import { SupabaseMandalRepository } from './services/mandalService.js';
 import { SupabaseKaryakarRepository } from './services/karyakarService.js';
+import { syncAllActiveMandalsSabhas } from './services/sabhaScheduler.js';
 import { createApp } from './app.js';
 import { healthRouter } from './routes/health.js';
 
@@ -23,12 +24,21 @@ function buildExpressApp() {
       platformRepo,
       mandalRepo,
       karyakarRepo,
+      onSyncSabhas: supabase ? () => syncAllActiveMandalsSabhas(supabase.admin) : undefined,
     });
 
     if (!process.env.VERCEL) {
       app.listen(env.PORT, () => {
         console.log(`BAPS Sabha API listening on port ${env.PORT} (${env.NODE_ENV})`);
       });
+      if (supabase) {
+        const timer = setInterval(() => {
+          void syncAllActiveMandalsSabhas(supabase.admin).catch((err) => {
+            console.error('[SabhaScheduler] Sync error:', err);
+          });
+        }, 60_000);
+        timer.unref();
+      }
     }
 
     return app;

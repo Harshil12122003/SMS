@@ -7,6 +7,7 @@ import type {
   MandalSabhaEventItem,
 } from '@baps-sabha/shared';
 import { KaryakarLayout } from '@/components/karyakar/KaryakarLayout';
+import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 import { Check, Clock, X } from 'lucide-react';
 import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, setQueryCacheData, useCachedQuery } from '@/lib/queryCache';
@@ -133,27 +134,25 @@ export default function KaryakarAttendancePage() {
 
   return (
     <KaryakarLayout title="Mark Attendance" breadcrumb="Mark Attendance">
-      <div className="sticky -top-4 z-10 -mx-4 mb-4 grid grid-cols-1 gap-2 border-b border-stone-200 bg-[#FFFDF9] px-4 py-3 sm:-top-6 sm:mx-0 sm:grid-cols-2 sm:gap-3 sm:rounded-2xl sm:border sm:bg-white sm:p-4">
-        <input
-          type="search"
-          placeholder="Quick search assigned Haribhakto..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        />
-        <select
-          value={selectedEventId}
-          onChange={(e) => setSelectedEventId(e.target.value)}
-          className="w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#E69B24] focus:outline-none"
-        >
-          <option value="">Select Sabha Event...</option>
-          {sabhas.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.sabhaDate} — {s.title} ({s.status})
-            </option>
-          ))}
-        </select>
-      </div>
+      <MobileSearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search assigned Haribhakto..."
+        filters={
+          <select
+            value={selectedEventId}
+            onChange={(e) => setSelectedEventId(e.target.value)}
+            className="h-10 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm focus:border-[#E69B24] focus:outline-none sm:w-64"
+          >
+            <option value="">Select Sabha Event...</option>
+            {sabhas.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.sabhaDate} — {s.title} ({s.status})
+              </option>
+            ))}
+          </select>
+        }
+      />
 
       {error && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -199,50 +198,62 @@ export default function KaryakarAttendancePage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            {filteredRows.map((row) => {
-              const current = row.status;
-              const isRowSaving = savingMemberId === row.memberId;
-              return (
-                <div
-                  key={row.memberId}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{row.memberName}</p>
-                    <p className="text-xs text-slate-500">
-                      {row.phone ?? 'No phone'} · {isRowSaving ? 'Saving...' : `Status: ${current}`}
-                    </p>
-                  </div>
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+            <div className="divide-y divide-stone-100">
+              {filteredRows.map((row) => {
+                const current = row.status;
+                const isRowSaving = savingMemberId === row.memberId;
+                return (
+                  <div
+                    key={row.memberId}
+                    className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <InitialsAvatar
+                        name={row.memberName}
+                        tone={
+                          current === 'PRESENT' ? 'emerald' : current === 'ABSENT' ? 'red' : 'amber'
+                        }
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {row.memberName}
+                        </p>
+                        <p className="truncate text-xs text-slate-500">
+                          {row.phone ?? 'No phone'} · {isRowSaving ? 'Saving...' : current}
+                        </p>
+                      </div>
+                    </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-2.5">
-                    {(['PRESENT', 'ABSENT', 'PENDING'] as const).map((st) => {
-                      const Icon = st === 'PRESENT' ? Check : st === 'ABSENT' ? X : Clock;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          disabled={!data.isEditable || isRowSaving}
-                          onClick={() => void markSingle(row.memberId, st)}
-                          className={`inline-flex min-h-[48px] items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] sm:px-3.5 sm:text-xs ${
-                            current === st
-                              ? st === 'PRESENT'
-                                ? 'bg-emerald-600 text-white shadow-sm'
-                                : st === 'ABSENT'
-                                  ? 'bg-red-600 text-white shadow-sm'
-                                  : 'bg-amber-500 text-white shadow-sm'
-                              : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
-                          } disabled:opacity-50`}
-                        >
-                          <Icon className="h-4 w-4 shrink-0" />
-                          <span>{st}</span>
-                        </button>
-                      );
-                    })}
+                    <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-2">
+                      {(['PRESENT', 'ABSENT', 'PENDING'] as const).map((st) => {
+                        const Icon = st === 'PRESENT' ? Check : st === 'ABSENT' ? X : Clock;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            disabled={!data.isEditable || isRowSaving}
+                            onClick={() => void markSingle(row.memberId, st)}
+                            className={`inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-2 py-2 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] sm:px-3.5 sm:text-xs ${
+                              current === st
+                                ? st === 'PRESENT'
+                                  ? 'bg-emerald-600 text-white shadow-sm'
+                                  : st === 'ABSENT'
+                                    ? 'bg-red-600 text-white shadow-sm'
+                                    : 'bg-amber-500 text-white shadow-sm'
+                                : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                            } disabled:opacity-50`}
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                            <span>{st}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : null}
