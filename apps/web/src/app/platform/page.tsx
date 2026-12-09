@@ -5,12 +5,13 @@ import Link from 'next/link';
 import type { PlatformOverviewData } from '@baps-sabha/shared';
 import { PlatformLayout } from '@/components/platform/PlatformLayout';
 import { StatusBadge } from '@/components/platform/StatusBadge';
+import { InitialsAvatar } from '@/components/ui/MobileSearchFilterBar';
 import { KpiGridSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { apiFetch } from '@/lib/apiClient';
 import { useCachedQuery } from '@/lib/queryCache';
 import { useAuth } from '@/context/AuthContext';
-import { Building2, CheckCircle2, PauseCircle, Plus, ShieldCheck, Users } from 'lucide-react';
+import { Building2, CheckCircle2, ChevronRight, PauseCircle, Plus, ShieldCheck, Users } from 'lucide-react';
 
 export default function PlatformOverviewPage() {
   const { session, me } = useAuth();
@@ -36,6 +37,16 @@ export default function PlatformOverviewPage() {
           Create Mandal
         </Link>
       }
+      mobileHeaderAction={
+        <Link
+          href="/platform/mandals?create=1"
+          aria-label="Create Mandal"
+          title="Create Mandal"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform active:scale-95"
+        >
+          <Plus className="h-4 w-4 text-amber-300" />
+        </Link>
+      }
     >
       {loading && (
         <div className="space-y-6">
@@ -57,7 +68,7 @@ export default function PlatformOverviewPage() {
             {/* Hero Bento Card */}
             <div
               style={{ animationDelay: '0ms' }}
-              className="animate-fade-in-up group col-span-2 flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E69B24]/60 lg:col-span-4"
+              className="animate-fade-in-up group col-span-2 flex flex-col justify-between rounded-2xl border border-[#E69B24]/35 bg-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E69B24]/60 sm:p-5 lg:col-span-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-stone-500">Total Mandals</span>
@@ -65,11 +76,11 @@ export default function PlatformOverviewPage() {
                   <Building2 className="h-4 w-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <p className="text-4xl font-bold tracking-tight text-[#231F20]">
+              <div className="mt-2 flex items-baseline justify-between gap-3 sm:mt-4 sm:block">
+                <p className="text-3xl font-bold tracking-tight text-[#231F20] sm:text-4xl">
                   <AnimatedNumber value={data.stats.totalMandals} />
                 </p>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="text-xs text-stone-500 sm:mt-1">
                   {data.stats.activeMandals} active · {data.stats.suspendedMandals} suspended
                 </p>
               </div>
@@ -128,38 +139,43 @@ export default function PlatformOverviewPage() {
               {/* Recent Mandals */}
               <section
                 style={{ animationDelay: '180ms' }}
-                className="animate-fade-in-up rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs transition-shadow duration-200 hover:shadow-md lg:col-span-2"
+                className="animate-fade-in-up rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs transition-shadow duration-200 hover:shadow-md sm:p-5 lg:col-span-2"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-slate-900">
                     Recent Mandal Registrations
                   </h2>
                   <Link
                     href="/platform/mandals"
-                    className="text-xs font-medium text-amber-700 hover:underline"
+                    className="shrink-0 whitespace-nowrap text-xs font-medium text-amber-700 hover:underline"
                   >
                     View all
                   </Link>
                 </div>
-                <div className="mt-4 divide-y divide-slate-100">
+                <div className="mt-3 divide-y divide-slate-100">
                   {data.recentMandals.map((m) => (
-                    <div
+                    <Link
                       key={m.id}
-                      className="flex items-center justify-between py-3 text-sm"
+                      href={`/platform/mandals/${m.id}`}
+                      className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:bg-[#FFFDF9]"
                     >
-                      <div>
-                        <Link
-                          href={`/platform/mandals/${m.id}`}
-                          className="font-medium text-slate-900 hover:underline"
-                        >
-                          {m.name}
-                        </Link>
-                        <p className="text-xs text-slate-500">
-                          {m.slug} · {m.city}, {m.state}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <InitialsAvatar
+                          name={m.name}
+                          tone={m.status === 'ACTIVE' ? 'emerald' : m.status === 'SUSPENDED' ? 'amber' : 'default'}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">{m.name}</p>
+                          <p className="truncate text-xs text-slate-500">
+                            {m.city}, {m.state}
+                          </p>
+                        </div>
                       </div>
-                      <StatusBadge status={m.status} />
-                    </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <StatusBadge status={m.status} />
+                        <ChevronRight className="h-4 w-4 text-stone-400" />
+                      </div>
+                    </Link>
                   ))}
                 </div>
               </section>

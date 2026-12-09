@@ -30,11 +30,13 @@ export function PlatformLayout({
   title,
   breadcrumb,
   actions,
+  mobileHeaderAction,
   children,
 }: {
   title: string;
   breadcrumb?: string;
   actions?: React.ReactNode;
+  mobileHeaderAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -145,10 +147,11 @@ export function PlatformLayout({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {actions && <div className="hidden sm:flex sm:items-center sm:gap-2">{actions}</div>}
+                {mobileHeaderAction && <div className="sm:hidden">{mobileHeaderAction}</div>}
                 <ThemeToggleButton />
               </div>
             </div>
-            {actions && (
+            {actions && !mobileHeaderAction && (
               <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 px-3.5 py-2 sm:hidden">
                 {actions}
               </div>
