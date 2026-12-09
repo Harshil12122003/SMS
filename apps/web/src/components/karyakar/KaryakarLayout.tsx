@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AuthGuard } from '@/components/AuthGuard';
 import { BapsLogo } from '@/components/ui/BapsLogo';
+import { NotificationBell } from '@/components/ui/NotificationBell';
 import { ThemeToggleButton } from '@/components/ui/ThemeToggleButton';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -141,6 +142,7 @@ export function KaryakarLayout({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {actions && <div className="hidden sm:flex sm:items-center sm:gap-2">{actions}</div>}
+                <NotificationBell role="SAMPARK_KARYAKAR" />
                 <ThemeToggleButton />
               </div>
             </div>

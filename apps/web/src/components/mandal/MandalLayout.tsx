@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AuthGuard } from '@/components/AuthGuard';
 import { BapsLogo } from '@/components/ui/BapsLogo';
+import { NotificationBell } from '@/components/ui/NotificationBell';
 import { ThemeToggleButton } from '@/components/ui/ThemeToggleButton';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -154,6 +155,7 @@ export function MandalLayout({
               <div className="flex shrink-0 items-center gap-2">
                 {actions && <div className="hidden sm:flex sm:items-center sm:gap-2">{actions}</div>}
                 {mobileHeaderAction && <div className="sm:hidden">{mobileHeaderAction}</div>}
+                <NotificationBell role="NIRIKSHAK" />
                 <ThemeToggleButton />
               </div>
             </div>

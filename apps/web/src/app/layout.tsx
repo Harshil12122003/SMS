@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { ToastProvider } from '@/components/ui/ToastProvider';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -44,7 +45,9 @@ export default function RootLayout({
       </head>
       <body className="min-h-dvh bg-[#FFFDF9] text-[#231F20] antialiased dark:bg-[#0B0E14] dark:text-stone-100">
         <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <ToastProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

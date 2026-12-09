@@ -9,7 +9,8 @@ import { InitialsAvatar } from '@/components/ui/MobileSearchFilterBar';
 import { KpiGridSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { apiFetch } from '@/lib/apiClient';
-import { useCachedQuery } from '@/lib/queryCache';
+import { invalidateCachePrefix, useCachedQuery } from '@/lib/queryCache';
+import { useMandalRealtime } from '@/lib/useMandalRealtime';
 import { useAuth } from '@/context/AuthContext';
 import {
   AlertTriangle,
@@ -26,20 +27,28 @@ import {
 export default function MandalDashboardPage() {
   const { session, me, selectedMandal } = useAuth();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-  const { data, loading, error } = useCachedQuery<MandalDashboardData>(
+  const userScope =
     me?.user.id && selectedMandal?.mandalId
-      ? `${me.user.id}:${selectedMandal.mandalId}:mandal:dashboard`
-      : null,
+      ? `${me.user.id}:${selectedMandal.mandalId}`
+      : null;
+
+  const { data, loading, error, refresh } = useCachedQuery<MandalDashboardData>(
+    userScope ? `${userScope}:mandal:dashboard` : null,
     () =>
       apiFetch<MandalDashboardData>('/api/v1/mandal/dashboard', {
         accessToken: session!.access_token,
         mandalId: selectedMandal!.mandalId,
       }),
     {
-      enabled: Boolean(session?.access_token && me?.user.id && selectedMandal?.mandalId),
+      enabled: Boolean(session?.access_token && userScope),
       ttlMs: 30_000,
     }
   );
+
+  useMandalRealtime(selectedMandal?.mandalId, () => {
+    if (userScope) invalidateCachePrefix(`${userScope}:mandal:`);
+    void refresh();
+  }, Boolean(session?.access_token && userScope));
 
   return (
     <MandalLayout

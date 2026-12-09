@@ -11,12 +11,15 @@ import { MandalLayout } from '@/components/mandal/MandalLayout';
 import { Check, Clock, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
+import { useToast } from '@/components/ui/ToastProvider';
 import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, setQueryCacheData, useCachedQuery } from '@/lib/queryCache';
+import { useMandalRealtime } from '@/lib/useMandalRealtime';
 import { useAuth } from '@/context/AuthContext';
 
 function AttendanceContent() {
   const { session, me, selectedMandal } = useAuth();
+  const { showToast } = useToast();
   const searchParams = useSearchParams();
 
   const [selectedSabhaId, setSelectedSabhaId] = useState(searchParams.get('sabhaId') ?? '');
@@ -68,6 +71,14 @@ function AttendanceContent() {
         mandalId: selectedMandal!.mandalId,
       }),
     { enabled: Boolean(session?.access_token && detailKey), ttlMs: 30_000 }
+  );
+
+  useMandalRealtime(
+    selectedMandal?.mandalId,
+    () => {
+      if (detailKey) void refreshDetail();
+    },
+    Boolean(session?.access_token && detailKey)
   );
 
   const error = actionError ?? queryError;
@@ -158,8 +169,15 @@ function AttendanceContent() {
         invalidateCachePrefix(`${userScope}:mandal:sabha-events`);
       }
       setSavedMessage(`Marked ${filteredRows.length} Haribhakto as ${status}.`);
+      showToast({
+        type: 'success',
+        title: `Updated ${filteredRows.length} Haribhakto`,
+        description: `Saved as ${status}.`,
+      });
     } catch (err) {
-      setActionError(err instanceof ApiRequestError ? err.message : 'Failed to update attendance');
+      const msg = err instanceof ApiRequestError ? err.message : 'Failed to update attendance';
+      setActionError(msg);
+      showToast({ type: 'error', title: 'Attendance update failed', description: msg });
     } finally {
       setBulkSaving(false);
     }

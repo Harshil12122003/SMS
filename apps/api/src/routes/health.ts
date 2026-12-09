@@ -4,10 +4,16 @@ import { DEFAULT_TIMEZONE } from '@baps-sabha/shared';
 export const healthRouter = Router();
 
 healthRouter.get('/health', (_req, res) => {
+  const mem = process.memoryUsage();
   res.status(200).json({
     status: 'ok',
     service: 'baps-sabha-api',
     timezone: DEFAULT_TIMEZONE,
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: {
+      rss: Math.round(mem.rss / 1_048_576),
+      heapUsed: Math.round(mem.heapUsed / 1_048_576),
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -22,6 +28,7 @@ healthRouter.get('/ready', (_req, res) => {
   res.status(200).json({
     status: 'ready',
     supabaseConfigured,
+    uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });
 });
