@@ -11,12 +11,14 @@ import { invalidateCachePrefix, useCachedQuery } from '@/lib/queryCache';
 import { useAuth } from '@/context/AuthContext';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
+import { ModalDialog } from '@/components/ui/ModalDialog';
 
 function KaryakarsContent() {
   const { session, me, selectedMandal } = useAuth();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(searchParams.get('add') === '1');
+  const [savingKaryakar, setSavingKaryakar] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
 
@@ -47,8 +49,9 @@ function KaryakarsContent() {
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!session?.access_token || !selectedMandal?.mandalId) return;
+    if (!session?.access_token || !selectedMandal?.mandalId || savingKaryakar) return;
     setFormError(null);
+    setSavingKaryakar(true);
     try {
       await apiFetch('/api/v1/mandal/karyakars', {
         method: 'POST',
@@ -67,6 +70,8 @@ function KaryakarsContent() {
       await refresh();
     } catch (err) {
       setFormError(err instanceof ApiRequestError ? err.message : 'Failed to add Karyakar');
+    } finally {
+      setSavingKaryakar(false);
     }
   }
 
@@ -218,82 +223,92 @@ function KaryakarsContent() {
         </table>
       </div>
 
-      {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <form
-            onSubmit={handleAdd}
-            className="animate-scale-in max-h-[85dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6"
-          >
-            <h2 className="text-base font-bold text-slate-900">Add Sampark Karyakar</h2>
-            <p className="text-xs text-slate-600">
-              Existing global accounts are reused by email; new accounts receive an
-              email invitation.
-            </p>
-            {formError && (
-              <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">
-                {formError}
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Full Name *</label>
-              <input
-                type="text"
-                required
-                value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+      <ModalDialog
+        open={showAdd}
+        onClose={() => setShowAdd(false)}
+        title="Register Sampark Karyakar"
+        subtitle="Existing accounts are reused by email; new accounts receive an invite."
+        icon={<UserPlus className="h-4 w-4" />}
+        disabled={savingKaryakar}
+      >
+        <form onSubmit={handleAdd} className="space-y-3.5">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+              {formError}
             </div>
+          )}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Full Name <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Bhaveshbhai Patel"
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Email *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Email <span className="text-rose-500">*</span>
+              </label>
               <input
                 type="email"
                 required
+                placeholder="name@example.org"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Phone</label>
-              <input
-                type="text"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Initial Password (min 8 chars, optional)
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Phone Number
               </label>
               <input
-                type="password"
-                minLength={8}
-                placeholder="Set for immediate login without email invite"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                type="tel"
+                placeholder="e.g. 9876543210"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white"
-              >
-                Save Karyakar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Initial Password (min 8 chars, optional)
+            </label>
+            <input
+              type="password"
+              minLength={8}
+              placeholder="Set for immediate login without email invite"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2.5 border-t border-stone-100 pt-3.5 dark:border-slate-800">
+            <button
+              type="button"
+              disabled={savingKaryakar}
+              onClick={() => setShowAdd(false)}
+              className="min-h-[38px] rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-stone-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingKaryakar}
+              className="min-h-[38px] rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            >
+              {savingKaryakar ? 'Saving...' : 'Save Karyakar'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </MandalLayout>
   );
 }

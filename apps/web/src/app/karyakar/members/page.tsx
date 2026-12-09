@@ -13,6 +13,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useAuth } from '@/context/AuthContext';
 import { ChevronRight, Download, FileSpreadsheet, UserPlus } from 'lucide-react';
 import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
+import { ModalDialog } from '@/components/ui/ModalDialog';
 
 type MemberFilter = 'ALL' | 'ACTIVE' | 'DEACTIVATED' | 'WARNINGS';
 
@@ -24,6 +25,7 @@ function KaryakarMembersContent() {
   const [statusFilter, setStatusFilter] = useState<MemberFilter>(initialFilter);
   const debouncedSearch = useDebouncedValue(search, 250);
   const [showAdd, setShowAdd] = useState(false);
+  const [savingMember, setSavingMember] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [form, setForm] = useState({
     fullName: '',
@@ -108,8 +110,9 @@ function KaryakarMembersContent() {
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!session?.access_token || !selectedMandal?.mandalId) return;
+    if (!session?.access_token || !selectedMandal?.mandalId || savingMember) return;
     setFormError(null);
+    setSavingMember(true);
     try {
       await apiFetch('/api/v1/karyakar/members', {
         method: 'POST',
@@ -127,6 +130,8 @@ function KaryakarMembersContent() {
       await refresh();
     } catch (err) {
       setFormError(err instanceof ApiRequestError ? err.message : 'Failed to add member');
+    } finally {
+      setSavingMember(false);
     }
   }
 
@@ -311,63 +316,78 @@ function KaryakarMembersContent() {
         </table>
       </div>
 
-      {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <form
-            onSubmit={handleAdd}
-            className="animate-scale-in max-h-[85dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6"
-          >
-            <h2 className="text-base font-bold text-slate-900">Add Haribhakt to My Team</h2>
-            {formError && (
-              <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">{formError}</div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Full Name *</label>
-              <input
-                type="text"
-                required
-                value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+      <ModalDialog
+        open={showAdd}
+        onClose={() => setShowAdd(false)}
+        title="Register Haribhakt"
+        subtitle="New Haribhakt will be automatically assigned to your team."
+        icon={<UserPlus className="h-4 w-4" />}
+        disabled={savingMember}
+      >
+        <form onSubmit={handleAdd} className="space-y-3.5">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+              {formError}
             </div>
+          )}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Full Name <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Rajeshbhai Patel"
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Phone</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Phone Number
+              </label>
               <input
-                type="text"
+                type="tel"
+                placeholder="e.g. 9876543210"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Joining Date *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Joining Date <span className="text-rose-500">*</span>
+              </label>
               <input
                 type="date"
                 required
                 value={form.joiningDate}
                 onChange={(e) => setForm({ ...form, joiningDate: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-amber-400"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white"
-              >
-                Save
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div className="flex items-center justify-end gap-2.5 border-t border-stone-100 pt-3.5 dark:border-slate-800">
+            <button
+              type="button"
+              disabled={savingMember}
+              onClick={() => setShowAdd(false)}
+              className="min-h-[38px] rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-stone-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingMember}
+              className="min-h-[38px] rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            >
+              {savingMember ? 'Saving...' : 'Save Haribhakt'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </KaryakarLayout>
   );
 }
