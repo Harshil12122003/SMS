@@ -335,7 +335,7 @@ function MembersContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleAddMember}
-            className="animate-scale-in max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="animate-scale-in max-h-[85dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6"
           >
             <h2 className="text-base font-bold text-slate-900">Add Haribhakt</h2>
             {formError && (

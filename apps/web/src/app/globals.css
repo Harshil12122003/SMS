@@ -6,6 +6,7 @@ body {
   overflow-x: hidden;
   max-width: 100%;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 input,
@@ -13,6 +14,14 @@ select,
 textarea {
   max-width: 100%;
   min-width: 0;
+}
+
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* Global Dark Dashboard surface overrides for seamless night mode across all screens */

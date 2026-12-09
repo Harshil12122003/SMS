@@ -128,33 +128,33 @@ function LoginFormContent() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#FAF7F2]">
-      <div className="fixed top-4 right-4 z-30">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#FAF7F2]">
+      <div className="absolute top-3 right-3 z-30 lg:fixed lg:top-4 lg:right-4">
         <ThemeToggleButton />
       </div>
       {/* Mobile Top BAPS Header Banner */}
-      <div className="relative overflow-hidden bg-[#231F20] px-5 pt-8 pb-14 text-white lg:hidden">
+      <div className="relative overflow-hidden bg-[#231F20] px-4 pt-5 pb-9 text-white lg:hidden">
         <MandalaBackdropPattern />
         <div className="animate-fade-in-up relative mx-auto flex max-w-md flex-col items-center text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#E69B24] bg-white p-1.5 shadow-md">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#E69B24] bg-white p-1 shadow-md">
             <BapsLogo className="h-full w-full object-contain" />
           </div>
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-[11px] font-semibold tracking-wider text-[#FBBF24] uppercase">
-            <Sparkles className="h-3 w-3" />
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-[#FBBF24] uppercase">
+            <Sparkles className="h-2.5 w-2.5" />
             Jay Swaminarayan
           </span>
-          <h2 className="mt-2 text-xl font-bold tracking-tight text-white">
+          <h2 className="mt-1.5 text-lg font-bold tracking-tight text-white">
             BAPS Sabha Management
           </h2>
-          <p className="mt-1 text-xs text-stone-300">
+          <p className="mt-0.5 text-[11px] text-stone-300">
             Weekly Satsang Sabha &amp; Sampark Karyakar Seva Console
           </p>
         </div>
       </div>
 
       {/* Main Centered Container */}
-      <main className="relative mx-auto flex min-h-[calc(100vh-13rem)] max-w-5xl items-start justify-center px-4 pb-10 sm:px-6 lg:min-h-screen lg:items-center lg:py-10">
-        <div className="animate-scale-in -mt-7 grid w-full overflow-hidden rounded-3xl border border-white/70 bg-white/85 shadow-xl backdrop-blur-xl lg:mt-0 lg:grid-cols-12">
+      <main className="relative mx-auto flex min-h-[calc(100dvh-10rem)] max-w-5xl items-start justify-center px-3.5 pb-6 sm:px-6 lg:min-h-dvh lg:items-center lg:py-10">
+        <div className="animate-scale-in -mt-5 grid w-full overflow-hidden rounded-3xl border border-white/70 bg-white/85 shadow-xl backdrop-blur-xl lg:mt-0 lg:grid-cols-12">
           {/* Desktop Left BAPS Heritage & Seva Panel */}
           <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#231F20] p-10 text-white lg:col-span-6 lg:flex">
             <MandalaBackdropPattern />
@@ -232,7 +232,7 @@ function LoginFormContent() {
           </aside>
 
           {/* Right Sign-in Form Panel */}
-          <section className="relative flex flex-col justify-center bg-white/80 p-6 backdrop-blur-md sm:p-10 lg:col-span-6">
+          <section className="relative flex flex-col justify-center bg-white/80 p-5 backdrop-blur-md sm:p-10 lg:col-span-6">
             {/* Simple solid BAPS saffron top accent bar */}
             <div
               aria-hidden="true"
@@ -240,15 +240,15 @@ function LoginFormContent() {
             />
 
             <div className="mx-auto w-full max-w-sm">
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8EE] px-2.5 py-1 text-[11px] font-semibold text-[#B45309] ring-1 ring-[#E69B24]/40">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#ED2124]" />
                   Mandal &amp; Platform Portal
                 </span>
-                <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#231F20]">
+                <h1 className="mt-2.5 text-xl font-bold tracking-tight text-[#231F20] sm:mt-3 sm:text-2xl">
                   Sign in
                 </h1>
-                <p className="mt-1 text-sm text-stone-600">
+                <p className="mt-0.5 text-xs text-stone-600 sm:mt-1 sm:text-sm">
                   Enter your credentials to access your Sabha console.
                 </p>
               </div>
@@ -262,7 +262,7 @@ function LoginFormContent() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-[#231F20]">
                     Email address

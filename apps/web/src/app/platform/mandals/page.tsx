@@ -436,7 +436,7 @@ function MandalsContent() {
       {/* Create Mandal 5-Step Modal */}
       {showCreate && (
         <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]">
-          <div className="animate-scale-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="animate-scale-in max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <p className="text-xs font-semibold uppercase text-amber-700">
@@ -654,7 +654,7 @@ function MandalsContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleLifecycleConfirm}
-            className="animate-scale-in max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="animate-scale-in max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6"
           >
             <h2 className="text-base font-bold text-slate-900">
               {lifecycleTarget.action === 'SUSPENDED' ? 'Suspend Mandal' : 'Archive Mandal'}

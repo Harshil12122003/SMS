@@ -9,7 +9,7 @@ export function SignatureSplashScreen({
   subtitle?: string;
 }) {
   return (
-    <div className="animate-fade-in relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white px-6 text-[#231F20]">
+    <div className="animate-fade-in relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-white px-6 text-[#231F20]">
       {/* Subtle Saffron Radial Glow */}
       <div
         aria-hidden="true"

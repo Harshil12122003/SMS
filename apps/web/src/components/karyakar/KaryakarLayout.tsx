@@ -156,7 +156,7 @@ export function KaryakarLayout({
 
           <main
             key={pathname}
-            className="animate-fade-in-up min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
+            className="animate-fade-in-up min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-20 p-4 pb-6 sm:p-6"
           >
             {children}
           </main>
@@ -165,7 +165,7 @@ export function KaryakarLayout({
         {/* Static Mobile Bottom Navigation */}
         <nav
           aria-label="Mobile quick navigation"
-          className="grid shrink-0 grid-cols-4 gap-1 border-t border-stone-200 bg-white/95 px-2 py-1.5 backdrop-blur lg:hidden"
+          className="grid shrink-0 grid-cols-4 gap-1 border-t border-stone-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
         >
           {NAV_ITEMS.filter((i) => i.bottom).map((item) => {
             const Icon = item.icon;
