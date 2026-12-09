@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { DEFAULT_TIMEZONE } from '@baps-sabha/shared';
+import { isRedisConfigured } from '../lib/distributedStore.js';
 
 export const healthRouter = Router();
 
@@ -28,6 +29,7 @@ healthRouter.get('/ready', (_req, res) => {
   res.status(200).json({
     status: 'ready',
     supabaseConfigured,
+    redisConfigured: isRedisConfigured(),
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });

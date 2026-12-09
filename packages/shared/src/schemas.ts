@@ -5,7 +5,9 @@ import {
   SabhaStatusSchema,
 } from './enums.js';
 
-export const UuidSchema = z.string().uuid();
+export const UuidSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid UUID');
 
 export const CreateMandalSchema = z.object({
   name: z.string().trim().min(2).max(120),
