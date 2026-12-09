@@ -10,8 +10,12 @@ import { useAuth } from '@/context/AuthContext';
 import {
   Building2,
   ChevronRight,
+  FileText,
+  KeyRound,
   LayoutDashboard,
+  LockKeyhole,
   Menu,
+  Settings,
   ShieldCheck,
   User,
   Users,
@@ -22,7 +26,11 @@ const NAV_ITEMS = [
   { href: '/platform', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard, bottom: true },
   { href: '/platform/mandals', label: 'Mandals', shortLabel: 'Mandals', icon: Building2, bottom: true },
   { href: '/platform/nirikshaks', label: 'Nirikshaks', shortLabel: 'Nirikshaks', icon: ShieldCheck, bottom: true },
-  { href: '/platform/users', label: 'Platform Users', shortLabel: 'Users', icon: Users, bottom: true },
+  { href: '/platform/users', label: 'Users', shortLabel: 'Users', icon: Users, bottom: true },
+  { href: '/platform/roles', label: 'Roles & Permissions', shortLabel: 'Roles', icon: LockKeyhole, bottom: false },
+  { href: '/platform/audit-logs', label: 'Audit Logs', shortLabel: 'Audit', icon: FileText, bottom: false },
+  { href: '/platform/support-access', label: 'Support Access', shortLabel: 'Support', icon: KeyRound, bottom: false },
+  { href: '/platform/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, bottom: false },
   { href: '/platform/profile', label: 'My Profile', shortLabel: 'Profile', icon: User, bottom: true },
 ] as const;
 
@@ -139,9 +147,6 @@ export function PlatformLayout({
                   <Menu className="h-5 w-5" />
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] text-stone-500">
-                    Platform Console {breadcrumb ? ` / ${breadcrumb}` : ''}
-                  </p>
                   <h1 className="truncate text-base font-bold text-[#231F20] sm:text-lg">{title}</h1>
                 </div>
               </div>

@@ -9,6 +9,7 @@ import type {
 } from '@baps-sabha/shared';
 import { MandalLayout } from '@/components/mandal/MandalLayout';
 import { Check, Clock, X } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { InitialsAvatar, MobileSearchFilterBar } from '@/components/ui/MobileSearchFilterBar';
 import { apiFetch, ApiRequestError } from '@/lib/apiClient';
 import { invalidateCachePrefix, setQueryCacheData, useCachedQuery } from '@/lib/queryCache';
@@ -26,6 +27,7 @@ function AttendanceContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [bulkSaving, setBulkSaving] = useState(false);
+  const [pendingBulkStatus, setPendingBulkStatus] = useState<AttendanceStatus | null>(null);
 
   const userScope = me?.user.id && selectedMandal?.mandalId
     ? `${me.user.id}:${selectedMandal.mandalId}`
@@ -72,13 +74,6 @@ function AttendanceContent() {
 
   async function markSingle(memberId: string, status: AttendanceStatus) {
     if (!session?.access_token || !selectedMandal?.mandalId || !selectedSabhaId) return;
-    if (
-      (filteredRows.length > 10 || detail?.sabha.status === 'COMPLETED') &&
-      typeof window !== 'undefined' &&
-      !window.confirm(`Mark all ${filteredRows.length} filtered Haribhakto as ${status}?`)
-    ) {
-      return;
-    }
     setActionError(null);
 
     // Optimistic update for instant UI responsiveness
@@ -130,19 +125,12 @@ function AttendanceContent() {
     }
   }
 
-  async function markFilteredBulk(status: AttendanceStatus) {
+  async function executeFilteredBulk(status: AttendanceStatus) {
     if (
       !session?.access_token ||
       !selectedMandal?.mandalId ||
       !selectedSabhaId ||
       filteredRows.length === 0
-    ) {
-      return;
-    }
-    if (
-      (filteredRows.length > 10 || detail?.sabha.status === 'COMPLETED') &&
-      typeof window !== 'undefined' &&
-      !window.confirm(`Mark all ${filteredRows.length} filtered Haribhakto as ${status}?`)
     ) {
       return;
     }
@@ -206,7 +194,13 @@ function AttendanceContent() {
           <button
             type="button"
             disabled={bulkSaving}
-            onClick={() => void markFilteredBulk('PRESENT')}
+            onClick={() => {
+              if (filteredRows.length > 10 || detail?.sabha.status === 'COMPLETED') {
+                setPendingBulkStatus('PRESENT');
+              } else {
+                void executeFilteredBulk('PRESENT');
+              }
+            }}
             className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
             <Check className="h-3.5 w-3.5" />
@@ -440,6 +434,21 @@ function AttendanceContent() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingBulkStatus !== null}
+        title="Confirm Bulk Attendance Update"
+        description={`Mark all ${filteredRows.length} filtered Haribhakto as ${pendingBulkStatus ?? 'PRESENT'}?${detail?.sabha.status === 'COMPLETED' ? ' This Sabha is already completed and the update will be logged in the audit trail.' : ''}`}
+        confirmLabel={`Mark ${filteredRows.length} Present`}
+        tone="primary"
+        loading={bulkSaving}
+        onCancel={() => setPendingBulkStatus(null)}
+        onConfirm={() => {
+          const st = pendingBulkStatus;
+          setPendingBulkStatus(null);
+          if (st) void executeFilteredBulk(st);
+        }}
+      />
     </MandalLayout>
   );
 }

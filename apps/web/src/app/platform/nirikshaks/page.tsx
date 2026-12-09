@@ -137,7 +137,7 @@ export default function PlatformNirikshaksPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-[#231F20]">{n.fullName}</p>
                     <p className="truncate text-xs text-stone-500">
-                      {n.mandalName} · {n.email}
+                      {n.mandalName}
                     </p>
                   </div>
                 </div>
@@ -185,7 +185,6 @@ export default function PlatformNirikshaksPage() {
                 <tr key={n.membershipId} className="transition-colors hover:bg-[#FFFDF9]">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-[#231F20]">{n.fullName}</p>
-                    <p className="text-xs text-stone-500">{n.email}</p>
                   </td>
                   <td className="px-4 py-3 font-medium text-[#231F20]">
                     {n.mandalName}

@@ -136,9 +136,6 @@ export function KaryakarLayout({
                   <Menu className="h-5 w-5" />
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] text-stone-500">
-                    {selectedMandal?.mandalName} {breadcrumb ? ` / ${breadcrumb}` : ''}
-                  </p>
                   <h1 className="truncate text-base font-bold text-[#231F20] sm:text-lg">{title}</h1>
                 </div>
               </div>

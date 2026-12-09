@@ -136,9 +136,6 @@ export default function MemberProfilePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">Haribhakt Details</h2>
-                  <p className="font-mono text-xs text-slate-500">
-                    Permanent ID: {profile.member.id}
-                  </p>
                 </div>
                 <StatusBadge status={profile.member.status} />
               </div>

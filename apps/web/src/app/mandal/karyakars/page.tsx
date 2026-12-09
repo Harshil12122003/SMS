@@ -130,7 +130,7 @@ function KaryakarsContent() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{k.fullName}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {k.assignedMemberCount} members · {k.phone ?? k.email}
+                      {k.assignedMemberCount} Haribhakto{k.phone ? ` · ${k.phone}` : ''}
                     </p>
                   </div>
                 </div>
@@ -181,9 +181,9 @@ function KaryakarsContent() {
                     >
                       {k.fullName}
                     </Link>
-                    <p className="text-xs text-slate-500">
-                      {k.email} {k.phone ? `· ${k.phone}` : ''}
-                    </p>
+                    {k.phone && (
+                      <p className="text-xs text-slate-500">{k.phone}</p>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs font-medium text-slate-800">
                     {k.assignedMemberCount}

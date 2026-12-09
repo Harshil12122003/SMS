@@ -24,13 +24,13 @@ import {
 
 const NAV_ITEMS = [
   { href: '/mandal', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard, bottom: true },
-  { href: '/mandal/members', label: 'Haribhakto', shortLabel: 'Members', icon: Users, bottom: true },
-  { href: '/mandal/karyakars', label: 'Sampark Karyakars', shortLabel: 'Karyakars', icon: UserCheck, bottom: false },
-  { href: '/mandal/sabhas', label: 'Sabha Events', shortLabel: 'Sabhas', icon: Calendar, bottom: true },
+  { href: '/mandal/members', label: 'Haribhakto', shortLabel: 'Haribhakto', icon: Users, bottom: true },
+  { href: '/mandal/karyakars', label: 'Karyakars', shortLabel: 'Karyakars', icon: UserCheck, bottom: false },
+  { href: '/mandal/sabhas', label: 'Sabha Management', shortLabel: 'Sabhas', icon: Calendar, bottom: true },
   { href: '/mandal/attendance', label: 'Attendance', shortLabel: 'Attend', icon: ClipboardCheck, bottom: true },
   { href: '/mandal/visitors', label: 'Visitors', shortLabel: 'Visitors', icon: UserPlus, bottom: true },
-  { href: '/mandal/reports', label: 'Rankings & Reports', shortLabel: 'Reports', icon: BarChart3, bottom: false },
-  { href: '/mandal/settings', label: 'Mandal Settings', shortLabel: 'Settings', icon: Settings, bottom: false },
+  { href: '/mandal/reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart3, bottom: false },
+  { href: '/mandal/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, bottom: false },
   { href: '/mandal/profile', label: 'My Profile', shortLabel: 'Profile', icon: User, bottom: false },
 ] as const;
 
@@ -148,9 +148,6 @@ export function MandalLayout({
                   <Menu className="h-5 w-5" />
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] text-stone-500">
-                    {selectedMandal?.mandalName} {breadcrumb ? ` / ${breadcrumb}` : ''}
-                  </p>
                   <h1 className="truncate text-base font-bold text-[#231F20] sm:text-lg">{title}</h1>
                 </div>
               </div>
